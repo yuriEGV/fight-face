@@ -152,6 +152,7 @@ namespace FightFace
                     FaceLoader.SaveTextureToFile(ovalTex, Path.Combine(folderLuchador, "Foto_Perdedor.png"));
                 }
 
+                FaceLoader.InvalidateFighterCache(fighterId, headIndex);
                 Debug.Log($"[PhotoFileImporter] ✅ Foto adjuntada con éxito para Luchador {fighterId} ({emotion}) en Jugador_{fighterId} y Luchador_{fighterId}");
 
                 // Si WebcamCaptureManager está activo, actualizar su perfil y miniaturas

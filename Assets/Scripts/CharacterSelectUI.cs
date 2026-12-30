@@ -27,7 +27,8 @@ namespace FightFace
             FighterBodyType.DosCabezas,
             FighterBodyType.Playero,
             FighterBodyType.Oficinista,
-            FighterBodyType.Pijamero
+            FighterBodyType.Pijamero,
+            FighterBodyType.Chef
         };
 
         public enum GameMode
@@ -52,6 +53,7 @@ namespace FightFace
         public Text p1StatsText;
         public Button p1WebcamButton;
         public Button p1UploadFileButton;
+        public Button p1VoiceButton;
         public Button[] p1BodyButtons;
         public Image[] p1FaceThumbs;        // [0]=Normal, [1]=Dolor, [2]=Rabia, [3]=Ganador, [4]=KO
         public Button[] p1FaceSlotButtons;
@@ -75,6 +77,7 @@ namespace FightFace
         public Outline p2ModeHumanOutline;
         public Button p2WebcamButton;
         public Button p2UploadFileButton;
+        public Button p2VoiceButton;
         public Button[] p2BodyButtons;
         public Image[] p2FaceThumbs;        // [0]=Normal, [1]=Dolor, [2]=Rabia, [3]=Ganador, [4]=KO
         public Button[] p2FaceSlotButtons;
@@ -112,6 +115,8 @@ namespace FightFace
 
         [Header("Botones Principales")]
         public Button fightButton;
+        public Button arcadeButton;
+        public Button storyButton;
         public Button trainingButton;
         public Button tournamentButton;
         public Button quitGameButton;
@@ -301,7 +306,7 @@ namespace FightFace
             {
                 btn.onClick.AddListener(() =>
                 {
-                    if (btn == fightButton || btn == tournamentButton)
+                    if (btn == fightButton || btn == tournamentButton || btn == arcadeButton || btn == storyButton)
                     {
                         FightAudioManager.Instance?.PlayButtonConfirm();
                     }
@@ -330,6 +335,26 @@ namespace FightFace
             if (p2UploadFileButton != null)
             {
                 p2UploadFileButton.onClick.AddListener(OnP2UploadPhoto);
+            }
+
+            if (p1VoiceButton != null)
+            {
+                p1VoiceButton.onClick.AddListener(OpenP1VoiceStudio);
+            }
+
+            if (p2VoiceButton != null)
+            {
+                p2VoiceButton.onClick.AddListener(OpenP2VoiceStudio);
+            }
+
+            if (arcadeButton != null)
+            {
+                arcadeButton.onClick.AddListener(OnStartArcadeMode);
+            }
+
+            if (storyButton != null)
+            {
+                storyButton.onClick.AddListener(OnStartStoryMode);
             }
 
             if (p1NameInputField != null)
@@ -399,6 +424,18 @@ namespace FightFace
             if (FightInput.GetTrainingStart())
             {
                 OnStartTrainingMode();
+                return;
+            }
+
+            if (FightInput.GetArcadeStart())
+            {
+                OnStartArcadeMode();
+                return;
+            }
+
+            if (FightInput.GetStoryStart())
+            {
+                OnStartStoryMode();
                 return;
             }
 
@@ -895,6 +932,44 @@ namespace FightFace
             }
         }
 
+        public void OpenP1VoiceStudio()
+        {
+            int fId = (int)p1BodyType + 1;
+            if (BattleUI.Instance != null)
+            {
+                BattleUI.Instance.OpenFaceCustomizer(fId, FaceType.Base, true);
+            }
+        }
+
+        public void OpenP2VoiceStudio()
+        {
+            int fId = (int)p2BodyType + 1;
+            if (BattleUI.Instance != null)
+            {
+                BattleUI.Instance.OpenFaceCustomizer(fId, FaceType.Base, true);
+            }
+        }
+
+        public void OnStartArcadeMode()
+        {
+            if (CampaignManager.Instance != null)
+            {
+                if (BattleUI.Instance != null) BattleUI.Instance.HideCharacterSelectMenu();
+                gameObject.SetActive(false);
+                CampaignManager.Instance.StartArcade(p1BodyType);
+            }
+        }
+
+        public void OnStartStoryMode()
+        {
+            if (CampaignManager.Instance != null)
+            {
+                if (BattleUI.Instance != null) BattleUI.Instance.HideCharacterSelectMenu();
+                gameObject.SetActive(false);
+                CampaignManager.Instance.StartStory(p1BodyType);
+            }
+        }
+
         public void OnStartTrainingMode()
         {
             currentGameMode = GameMode.Training;
@@ -1170,6 +1245,11 @@ namespace FightFace
                     return "FUERZA:    ■■■■■■□□□□  6\n" +
                            "VELOCIDAD: ■■■■■■■■■□  9\n" +
                            "DEFENSA:   ■■■■■■■■□□  8\n" +
+                           "TÉCNICA:   ■■■■■■■■■□  9";
+                case FighterBodyType.Chef:
+                    return "FUERZA:    ■■■■■■■■□□  8\n" +
+                           "VELOCIDAD: ■■■■■■■■□□  8\n" +
+                           "DEFENSA:   ■■■■■■□□□□  6\n" +
                            "TÉCNICA:   ■■■■■■■■■□  9";
                 default:
                     return "";

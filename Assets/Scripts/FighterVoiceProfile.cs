@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using UnityEngine;
 
@@ -20,6 +20,8 @@ namespace FightFace
         public AudioClip voiceHurt;
         public AudioClip voiceVictory;
         public AudioClip voiceKO;
+        public AudioClip voiceIntro;
+        public AudioClip voiceOutro;
 
         public AudioClip GetVoice(VoiceType type)
         {
@@ -30,6 +32,8 @@ namespace FightFace
                 case VoiceType.Hurt: return voiceHurt;
                 case VoiceType.Victory: return voiceVictory;
                 case VoiceType.KO: return voiceKO;
+                case VoiceType.Intro: return voiceIntro;
+                case VoiceType.Outro: return voiceOutro;
                 default: return null;
             }
         }
@@ -43,6 +47,8 @@ namespace FightFace
                 case VoiceType.Hurt: voiceHurt = clip; break;
                 case VoiceType.Victory: voiceVictory = clip; break;
                 case VoiceType.KO: voiceKO = clip; break;
+                case VoiceType.Intro: voiceIntro = clip; break;
+                case VoiceType.Outro: voiceOutro = clip; break;
             }
         }
 
@@ -60,6 +66,8 @@ namespace FightFace
                 case VoiceType.Hurt: return "Voz_Dolor.wav";
                 case VoiceType.Victory: return "Voz_Victoria.wav";
                 case VoiceType.KO: return "Voz_Derrota.wav";
+                case VoiceType.Intro: return "Voz_Introduccion.wav";
+                case VoiceType.Outro: return "Voz_Final.wav";
                 default: return "Voz.wav";
             }
         }
@@ -104,6 +112,20 @@ namespace FightFace
             {
                 voiceKO = WavUtility.LoadFromFile(pKO, $"Voice_KO_{fighterId}_{headIndex}");
                 if (voiceKO != null) anyLoaded = true;
+            }
+
+            string pIntro = Path.Combine(directoryPath, GetFileName(VoiceType.Intro));
+            if (File.Exists(pIntro))
+            {
+                voiceIntro = WavUtility.LoadFromFile(pIntro, $"Voice_Intro_{fighterId}_{headIndex}");
+                if (voiceIntro != null) anyLoaded = true;
+            }
+
+            string pOutro = Path.Combine(directoryPath, GetFileName(VoiceType.Outro));
+            if (File.Exists(pOutro))
+            {
+                voiceOutro = WavUtility.LoadFromFile(pOutro, $"Voice_Outro_{fighterId}_{headIndex}");
+                if (voiceOutro != null) anyLoaded = true;
             }
 
             return anyLoaded;

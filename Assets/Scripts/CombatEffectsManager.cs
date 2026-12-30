@@ -31,6 +31,20 @@ namespace FightFace
 
         private Camera mainCam;
         private Vector3 camInitialPos;
+        private static Sprite s_ConfettiSprite;
+
+        private static Sprite GetOrCreateConfettiSprite()
+        {
+            if (s_ConfettiSprite != null) return s_ConfettiSprite;
+            Texture2D tex = new Texture2D(6, 12, TextureFormat.RGBA32, false);
+            Color32[] cols = new Color32[72];
+            Color32 white = new Color32(255, 255, 255, 255);
+            for (int j = 0; j < cols.Length; j++) cols[j] = white;
+            tex.SetPixels32(cols);
+            tex.Apply();
+            s_ConfettiSprite = Sprite.Create(tex, new Rect(0, 0, 6, 12), new Vector2(0.5f, 0.5f), 100f);
+            return s_ConfettiSprite;
+        }
 
         private void Awake()
         {
@@ -205,13 +219,9 @@ namespace FightFace
             p.transform.position = new Vector3(origin.x, origin.y, -1.2f);
             var sr = p.AddComponent<SpriteRenderer>();
 
-            Texture2D tex = new Texture2D(6, 12);
-            Color[] cols = new Color[72];
             Color c = comicColors[Random.Range(0, comicColors.Length)];
-            for (int j = 0; j < cols.Length; j++) cols[j] = c;
-            tex.SetPixels(cols);
-            tex.Apply();
-            sr.sprite = Sprite.Create(tex, new Rect(0, 0, 6, 12), new Vector2(0.5f, 0.5f), 100f);
+            sr.sprite = GetOrCreateConfettiSprite();
+            sr.color = c;
             sr.sortingOrder = 25;
 
             Vector2 velocity = new Vector2(Random.Range(-2.8f, 2.8f), Random.Range(2.5f, 5.2f));

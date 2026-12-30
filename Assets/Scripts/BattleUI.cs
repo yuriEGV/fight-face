@@ -40,8 +40,10 @@ namespace FightFace
 
         [Header("Temporizador y Banners Arcade")]
         public Text timerText;
+        public Text hudModeBadgeText;
         public Text centerBannerText;
         public GameObject centerBannerPanel;
+        public System.Action<bool> onSelectCustomizerVoicesTab;
 
         [Header("Contador de Combos")]
         public GameObject comboPanel;
@@ -172,14 +174,20 @@ namespace FightFace
         {
             HandleInput();
 
-            // Suavizado de barras de vida y stun
+            // Suavizado de barras de vida y stun + color dinámico según peligro
             if (p1HealthFill != null)
+            {
                 p1HealthFill.fillAmount = Mathf.Lerp(p1HealthFill.fillAmount, p1TargetFill, Time.unscaledDeltaTime * 14f);
+                p1HealthFill.color = GetDynamicHealthColor(p1TargetFill);
+            }
             if (p1HealthGhost != null)
                 p1HealthGhost.fillAmount = Mathf.Lerp(p1HealthGhost.fillAmount, p1TargetFill, Time.unscaledDeltaTime * 4f);
 
             if (p2HealthFill != null)
+            {
                 p2HealthFill.fillAmount = Mathf.Lerp(p2HealthFill.fillAmount, p2TargetFill, Time.unscaledDeltaTime * 14f);
+                p2HealthFill.color = GetDynamicHealthColor(p2TargetFill);
+            }
             if (p2HealthGhost != null)
                 p2HealthGhost.fillAmount = Mathf.Lerp(p2HealthGhost.fillAmount, p2TargetFill, Time.unscaledDeltaTime * 4f);
 
@@ -190,6 +198,22 @@ namespace FightFace
 
             // Actualizar retratos
             UpdateFacePortraits();
+        }
+
+        private Color GetDynamicHealthColor(float ratio)
+        {
+            if (ratio > 0.50f) return Color.Lerp(new Color(1f, 0.88f, 0.14f), new Color(0.32f, 0.94f, 0.34f), (ratio - 0.50f) * 2f);
+            if (ratio > 0.25f) return Color.Lerp(new Color(1f, 0.42f, 0.08f), new Color(1f, 0.88f, 0.14f), (ratio - 0.25f) * 4f);
+            float pulse = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 12f);
+            return new Color(1f, 0.14f * pulse, 0.18f * pulse);
+        }
+
+        public void SetHudModeBadge(string label)
+        {
+            if (hudModeBadgeText != null)
+            {
+                hudModeBadgeText.text = ArcadeSkin.Clean(label);
+            }
         }
 
         private void HandleInput()
@@ -732,6 +756,11 @@ namespace FightFace
 
         public void OpenFaceCustomizer(int targetFighterId = -1, FaceType targetEmotion = FaceType.Base)
         {
+            OpenFaceCustomizer(targetFighterId, targetEmotion, false);
+        }
+
+        public void OpenFaceCustomizer(int targetFighterId, FaceType targetEmotion, bool openVoicesTab)
+        {
             if (faceCustomizerPanel == null) return;
 
             wasSelectMenuOpenBeforeWebcam = (characterSelectPanel != null && characterSelectPanel.activeSelf);
@@ -742,7 +771,7 @@ namespace FightFace
 
             faceCustomizerPanel.transform.SetAsLastSibling();
             faceCustomizerPanel.SetActive(true);
-            Time.timeScale = 0f; // Pausa para tomar fotos con calma
+            Time.timeScale = 0f; // Pausa para tomar fotos o grabar voces con calma
 
             if (WebcamCaptureManager.Instance != null)
             {
@@ -751,8 +780,17 @@ namespace FightFace
                     WebcamCaptureManager.Instance.SetTargetFighter(targetFighterId);
                 }
                 WebcamCaptureManager.Instance.SetGuideForEmotion(targetEmotion);
-                WebcamCaptureManager.Instance.StartWebcam();
+                if (!openVoicesTab)
+                {
+                    WebcamCaptureManager.Instance.StartWebcam();
+                }
+                else
+                {
+                    WebcamCaptureManager.Instance.StopWebcam();
+                }
             }
+
+            onSelectCustomizerVoicesTab?.Invoke(openVoicesTab);
         }
 
         public void CloseFaceCustomizer()

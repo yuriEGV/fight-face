@@ -19,7 +19,9 @@ namespace FightFace
         private static readonly string[] FramedPanels =
         {
             "RosterGrid", "Card_Player1", "Card_Player2", "Panel_StageSelector", "HeaderPanel", "BottomControlsBar",
-            "Modal_Winner", "Modal_FaceCustomizer", "ExpressionGuideBox", "CenterBanner"
+            "Modal_Winner", "Modal_FaceCustomizer", "Modal_PreFightPrompt", "ExpressionGuideBox", "CenterBanner",
+            "Panel_ArcadeLadder", "Panel_StoryCutscene", "Panel_StoryEpilogue", "Panel_CampaignContinue",
+            "Panel_ArcadeContinue", "TopHudPlate"
         };
 
         public static void Apply(Transform root)
@@ -230,18 +232,24 @@ namespace FightFace
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
-            Color top = new Color(0.02f, 0.04f, 0.16f);
-            Color mid = new Color(0.10f, 0.06f, 0.28f);
-            Color bot = new Color(0.36f, 0.05f, 0.14f);
+            Color top = new Color(0.03f, 0.05f, 0.22f);
+            Color mid = new Color(0.14f, 0.05f, 0.34f);
+            Color bot = new Color(0.42f, 0.06f, 0.16f);
             for (int y = 0; y < h; y++)
             {
                 float t = (float)y / (h - 1);
                 Color c = t > 0.5f ? Color.Lerp(mid, top, (t - 0.5f) * 2f) : Color.Lerp(bot, mid, t * 2f);
+                float scan = ((y & 1) == 0) ? 1.0f : 0.90f;
                 for (int x = 0; x < w; x++)
                 {
                     float vx = (x / (float)(w - 1) - 0.5f) * 2f;
-                    float vig = 1f - Mathf.Clamp01(vx * vx * 0.55f);
-                    tex.SetPixel(x, y, new Color(c.r * vig, c.g * vig, c.b * vig, 1f));
+                    float vig = 1f - Mathf.Clamp01(vx * vx * 0.48f);
+                    float glow = Mathf.Exp(-(vx * vx * 3.5f + (t - 0.52f) * (t - 0.52f) * 8f)) * 0.08f;
+                    tex.SetPixel(x, y, new Color(
+                        Mathf.Clamp01(c.r * vig * scan + glow),
+                        Mathf.Clamp01(c.g * vig * scan + glow * 0.55f),
+                        Mathf.Clamp01(c.b * vig * scan + glow * 1.15f),
+                        1f));
                 }
             }
             tex.Apply();

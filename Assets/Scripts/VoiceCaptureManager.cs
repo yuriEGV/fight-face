@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
@@ -31,6 +31,8 @@ namespace FightFace
         public VoiceSlotUI slotHurt;
         public VoiceSlotUI slotVictory;
         public VoiceSlotUI slotKO;
+        public VoiceSlotUI slotIntro;
+        public VoiceSlotUI slotOutro;
 
         private FighterVoiceProfile activeProfile;
         private string saveFolderPath;
@@ -296,6 +298,8 @@ namespace FightFace
             UpdateSlot(slotHurt, VoiceType.Hurt, "3. 😣 DOLOR / DAÑO", "¡Ayyy! / ¡Ouch!");
             UpdateSlot(slotVictory, VoiceType.Victory, "4. 👑 VICTORIA / CELEBRACIÓN", "¡Soy el mejor! / ¡Gané!");
             UpdateSlot(slotKO, VoiceType.KO, "5. 💀 DERROTA / K.O.", "¡Nooooo! / ¡Maldición!");
+            UpdateSlot(slotIntro, VoiceType.Intro, "6. 🎤 PRESENTACIÓN / INTRO (antes de pelear)", "Soy Fulano, el rey del ring... ¡prepárate!");
+            UpdateSlot(slotOutro, VoiceType.Outro, "7. 🏆 DISCURSO FINAL (al ganar la pelea)", "¡Gracias público! Nadie me detiene...");
         }
 
         private void UpdateSlot(VoiceSlotUI slot, VoiceType type, string title, string hint)
@@ -357,22 +361,15 @@ namespace FightFace
                 case VoiceType.Hurt: return slotHurt;
                 case VoiceType.Victory: return slotVictory;
                 case VoiceType.KO: return slotKO;
+                case VoiceType.Intro: return slotIntro;
+                case VoiceType.Outro: return slotOutro;
                 default: return null;
             }
         }
 
         private string GetFighterDefaultName(int id)
         {
-            string[] names = {
-                "El Gordo",
-                "El Flaco",
-                "El Musculoso",
-                "La Mujer",
-                "La Guerrera",
-                "Hombre-Máquina"
-            };
-            int idx = Mathf.Clamp(id - 1, 0, names.Length - 1);
-            return names[idx];
+            return FaceLoader.GetFighterDisplayName((FighterBodyType)Mathf.Clamp(id - 1, 0, 9));
         }
     }
 }

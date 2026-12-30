@@ -53,6 +53,8 @@ namespace FightFace
         private AudioClip clipVoiceHurtDefault;
         private AudioClip clipVoiceVictoryDefault;
         private AudioClip clipVoiceKODefault;
+        private AudioClip clipVoiceIntroDefault;
+        private AudioClip clipVoiceOutroDefault;
 
         private void Awake()
         {
@@ -117,6 +119,8 @@ namespace FightFace
             clipVoiceHurtDefault = GenerateProceduralHurtVoice();
             clipVoiceVictoryDefault = GenerateProceduralVictoryVoice();
             clipVoiceKODefault = GenerateProceduralKOVoice();
+            clipVoiceIntroDefault = GenerateProceduralIntroVoice();
+            clipVoiceOutroDefault = GenerateProceduralOutroVoice();
 
             // Iniciar ambiente continuo
             ambientSource.clip = clipAmbience;
@@ -410,6 +414,14 @@ namespace FightFace
             }
         }
 
+        public void StopFighterVoice()
+        {
+            if (voiceSource != null && voiceSource.isPlaying)
+            {
+                voiceSource.Stop();
+            }
+        }
+
         public void PlayProceduralVoice(VoiceType type, float volume = 1f, float pitch = 1f)
         {
             AudioClip target = null;
@@ -420,6 +432,8 @@ namespace FightFace
                 case VoiceType.Hurt: target = clipVoiceHurtDefault; break;
                 case VoiceType.Victory: target = clipVoiceVictoryDefault; break;
                 case VoiceType.KO: target = clipVoiceKODefault; break;
+                case VoiceType.Intro: target = clipVoiceIntroDefault; break;
+                case VoiceType.Outro: target = clipVoiceOutroDefault; break;
             }
 
             if (target != null && voiceSource != null)
@@ -847,6 +861,51 @@ namespace FightFace
             }
 
             AudioClip clip = AudioClip.Create("Voice_Procedural_KO", totalSamples, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private AudioClip GenerateProceduralIntroVoice()
+        {
+            float duration = 0.65f;
+            int totalSamples = (int)(SampleRate * duration);
+            float[] data = new float[totalSamples];
+
+            for (int i = 0; i < totalSamples; i++)
+            {
+                float t = (float)i / SampleRate;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / duration));
+                float note = (t < 0.18f) ? 261.63f : (t < 0.36f ? 329.63f : 392.00f);
+                float freq = note * (1f + 0.02f * Mathf.Sin(2f * Mathf.PI * 6f * t));
+                float v = Mathf.Sin(2f * Mathf.PI * freq * t) * 0.55f
+                        + Mathf.Sin(2f * Mathf.PI * freq * 2.0f * t) * 0.25f
+                        + Mathf.Sin(2f * Mathf.PI * freq * 3.0f * t) * 0.12f;
+                data[i] = Mathf.Clamp(v * env * 0.85f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create("Voice_Procedural_Intro", totalSamples, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private AudioClip GenerateProceduralOutroVoice()
+        {
+            float duration = 0.75f;
+            int totalSamples = (int)(SampleRate * duration);
+            float[] data = new float[totalSamples];
+
+            for (int i = 0; i < totalSamples; i++)
+            {
+                float t = (float)i / SampleRate;
+                float env = Mathf.Clamp01(t / 0.05f) * Mathf.Exp(-2.2f * t);
+                float note = (t < 0.16f) ? 392.00f : (t < 0.32f ? 493.88f : 523.25f);
+                float v = Mathf.Sin(2f * Mathf.PI * note * t) * 0.55f
+                        + Mathf.Sin(2f * Mathf.PI * note * 1.5f * t) * 0.25f
+                        + Mathf.Sin(2f * Mathf.PI * note * 2.0f * t) * 0.20f;
+                data[i] = Mathf.Clamp(v * env * 0.85f, -1f, 1f);
+            }
+
+            AudioClip clip = AudioClip.Create("Voice_Procedural_Outro", totalSamples, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
         }

@@ -373,6 +373,15 @@ namespace FightFace
                     p.glove = new Color(0.95f, 0.95f, 0.95f);
                     p.boot = new Color(0.98f, 0.98f, 0.98f);
                     break;
+                case FighterBodyType.Chef:
+                    p.w = 1.10f; p.h = 1.0f;
+                    p.skin = new Color(0.93f, 0.74f, 0.60f);
+                    p.hasTop = true; p.top = new Color(0.97f, 0.97f, 0.97f);
+                    p.longPants = true; p.shorts = new Color(0.20f, 0.22f, 0.28f);
+                    p.belt = new Color(0.85f, 0.15f, 0.12f);
+                    p.glove = new Color(0.95f, 0.45f, 0.10f);
+                    p.boot = new Color(0.10f, 0.10f, 0.12f);
+                    break;
                 default: // DosCabezas / Hombre-Máquina
                     p.w = 1.3f; p.h = 0.98f;
                     p.skin = new Color(0.62f, 0.70f, 0.76f);
@@ -522,6 +531,25 @@ namespace FightFace
             {
                 AttachPajamaProps(fFoot, bFoot, w);
             }
+            else if (type == FighterBodyType.Chef)
+            {
+                Sprite hatSpr = MakeChefHatSprite();
+                Transform hatNode = NewNode("ChefHat", torsoT, new Vector3(0.02f, torsoLen + 0.27f * h + 0.50f, 0f));
+                AddSprite(hatNode.gameObject, hatSpr, 14);
+
+                Sprite scarfSpr = MakeRedTieSprite();
+                Transform scarfNode = NewNode("ChefScarf", torsoT, new Vector3(0.02f, torsoLen - 0.02f, 0f));
+                scarfNode.localScale = new Vector3(1.15f, 0.55f, 1f);
+                AddSprite(scarfNode.gameObject, scarfSpr, 10);
+
+                if (fFist != null)
+                {
+                    Sprite panSpr = MakeFryingPanSprite();
+                    Transform panNode = NewNode("ChefFryingPan", fFist, new Vector3(0.08f, -0.02f, 0f));
+                    panNode.localRotation = Quaternion.Euler(0f, 0f, -15f);
+                    AddSprite(panNode.gameObject, panSpr, 14);
+                }
+            }
 
             // Limpiar cualquier cutout antiguo si existiera
             if (pelvisT != null)
@@ -652,6 +680,102 @@ namespace FightFace
             tex.SetPixels32(px);
             tex.Apply();
             Sprite s = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.44f, 0.40f), PPU);
+            ownedAssets.Add(tex);
+            ownedAssets.Add(s);
+            return s;
+        }
+
+        private Sprite MakeFryingPanSprite()
+        {
+            int W = 48, H = 26;
+            Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            Color32[] px = new Color32[W * H];
+            Color32 clear = new Color32(0, 0, 0, 0);
+            Color32 iron = new Color32(52, 54, 62, 255);
+            Color32 ironHi = new Color32(96, 100, 114, 255);
+            Color32 rim = new Color32(30, 30, 36, 255);
+            Color32 handle = new Color32(142, 62, 28, 255);
+
+            for (int y = 0; y < H; y++)
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    float nx = (float)x / W;
+                    float ny = (float)y / H;
+                    bool inHandle = nx >= 0.04f && nx <= 0.44f && ny >= 0.40f && ny <= 0.60f;
+                    bool inHandleBorder = nx >= 0.02f && nx <= 0.46f && ny >= 0.35f && ny <= 0.65f;
+                    float dx = (nx - 0.68f) / 0.27f;
+                    float dy = (ny - 0.50f) / 0.42f;
+                    float d = dx * dx + dy * dy;
+
+                    if (d <= 0.78f)
+                        px[y * W + x] = (dy > 0.15f && dx < 0.2f) ? ironHi : iron;
+                    else if (d <= 1.0f)
+                        px[y * W + x] = rim;
+                    else if (inHandle)
+                        px[y * W + x] = handle;
+                    else if (inHandleBorder)
+                        px[y * W + x] = rim;
+                    else
+                        px[y * W + x] = clear;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            Sprite s = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.14f, 0.50f), 110f);
+            ownedAssets.Add(tex);
+            ownedAssets.Add(s);
+            return s;
+        }
+
+        private Sprite MakeChefHatSprite()
+        {
+            int W = 96, H = 80;
+            Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            bool[] mask = new bool[W * H];
+            float[,] puffs = { { 0.28f, 0.58f, 0.23f }, { 0.50f, 0.70f, 0.27f }, { 0.72f, 0.58f, 0.23f }, { 0.50f, 0.46f, 0.30f } };
+            for (int y = 0; y < H; y++)
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    float nx = (float)x / W, ny = (float)y / H;
+                    bool inside = (nx >= 0.20f && nx <= 0.80f && ny <= 0.30f);
+                    for (int i = 0; i < 4 && !inside; i++)
+                    {
+                        float dx = (nx - puffs[i, 0]) * 1.2f, dy = (ny - puffs[i, 1]);
+                        if (dx * dx + dy * dy <= puffs[i, 2] * puffs[i, 2]) inside = true;
+                    }
+                    mask[y * W + x] = inside;
+                }
+            }
+            Color32[] px = new Color32[W * H];
+            Color32 white = new Color32(252, 252, 252, 255);
+            Color32 shade = new Color32(214, 218, 228, 255);
+            Color32 outline = new Color32(40, 36, 46, 255);
+            Color32 clear = new Color32(0, 0, 0, 0);
+            for (int y = 0; y < H; y++)
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int i = y * W + x;
+                    if (mask[i])
+                    {
+                        float ny = (float)y / H;
+                        bool band = ny <= 0.30f;
+                        px[i] = (band && ny <= 0.08f) ? shade : (x > W * 0.64f ? shade : white);
+                    }
+                    else
+                    {
+                        bool edge = (x > 0 && mask[i - 1]) || (x < W - 1 && mask[i + 1]) || (y > 0 && mask[i - W]) || (y < H - 1 && mask[i + W]);
+                        px[i] = edge ? outline : clear;
+                    }
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            Sprite s = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), 128f);
             ownedAssets.Add(tex);
             ownedAssets.Add(s);
             return s;

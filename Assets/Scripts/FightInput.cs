@@ -787,5 +787,25 @@ namespace FightFace
             return Input.GetKeyDown(KeyCode.T);
 #endif
         }
+
+        public static bool GetArcadeStart()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            return kb != null && kb.f7Key.wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(KeyCode.F7);
+#endif
+        }
+
+        public static bool GetStoryStart()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            return kb != null && kb.f9Key.wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(KeyCode.F9);
+#endif
+        }
     }
 }

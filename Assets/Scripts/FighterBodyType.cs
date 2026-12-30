@@ -1,13 +1,13 @@
-namespace FightFace
+﻿namespace FightFace
 {
     /// <summary>
-    /// Tipos de cuerpos de luchador extraídos de la plantilla clásica:
+    /// Tipos de cuerpos de luchador extraÃ­dos de la plantilla clÃ¡sica:
     /// - Gordo: Gran luchador de sumo/wrestling con overol a rayas.
     /// - Flaco: Maestro de artes marciales estilo Bruce Lee con pantalones verdes.
-    /// - Musculoso: Campeón de peso pesado Muay Thai / boxeo con shorts dorados.
-    /// - Mujer: Ágil peleadora de kickboxing en pose de patada alta.
-    /// - Mujer2: Guerrera de artes marciales y ninjutsu con Gi carmesí.
-    /// - DosCabezas: Mutante brawler carroñero de dos cabezas y cuatro brazos.
+    /// - Musculoso: CampeÃ³n de peso pesado Muay Thai / boxeo con shorts dorados.
+    /// - Mujer: Ãgil peleadora de kickboxing en pose de patada alta.
+    /// - Mujer2: Guerrera de artes marciales y ninjutsu con Gi carmesÃ­.
+    /// - DosCabezas: Mutante brawler carroÃ±ero de dos cabezas y cuatro brazos.
     /// </summary>
     public enum FighterBodyType
     {
@@ -19,6 +19,7 @@ namespace FightFace
         DosCabezas = 5,
         Playero = 6,
         Oficinista = 7,
-        Pijamero = 8
+        Pijamero = 8,
+        Chef = 9
     }
 }

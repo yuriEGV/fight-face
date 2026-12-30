@@ -107,6 +107,7 @@ namespace FightFace
             UpdateSaveFolderPath();
             RefreshActiveProfile();
             UpdateHeadToggleVisuals();
+            FaceLoader.InvalidateFighterCache(targetFighterId, currentHeadIndex);
             UpdateThumbnailPreviews();
             ApplyToActiveFighters();
 
@@ -230,7 +231,7 @@ namespace FightFace
 
         public string GetFighterDefaultName(int id)
         {
-            FighterBodyType b = (FighterBodyType)Mathf.Clamp(id - 1, 0, 5);
+            FighterBodyType b = (FighterBodyType)Mathf.Clamp(id - 1, 0, 9);
             return FaceLoader.GetFighterDisplayName(b);
         }
 
@@ -486,6 +487,7 @@ namespace FightFace
             FaceLoader.SaveTextureToFile(cropped, Path.Combine(altDir, filename));
             if (currentEditingEmotion == FaceType.KO) FaceLoader.SaveTextureToFile(cropped, Path.Combine(altDir, "Foto_Perdedor.png"));
 
+            FaceLoader.InvalidateFighterCache(targetFighterId, currentHeadIndex);
             UpdateThumbnailPreviews();
             ApplyToActiveFighters();
 
@@ -707,6 +709,7 @@ namespace FightFace
                 guideTitleText.text = $"✅ ¡FOTO {emotion.ToString().ToUpper()}{headTag} GUARDADA!";
             }
 
+            FaceLoader.InvalidateFighterCache(targetFighterId, currentHeadIndex);
             UpdateThumbnailPreviews();
             ApplyToActiveFighters();
 

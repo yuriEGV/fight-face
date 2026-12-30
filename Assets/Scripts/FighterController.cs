@@ -63,6 +63,20 @@ namespace FightFace
         public FighterVoiceProfile voiceProfileHead2;
         private float lastAttackVoiceTime = -1f;
         private float lastHurtVoiceTime = -1f;
+        private float lastVictoryVoiceTime = -10f;
+
+        public bool HasRecordedVoice(VoiceType type)
+        {
+            return voiceProfile != null && voiceProfile.HasCustomVoice(type);
+        }
+
+        /// <summary>Duración del discurso grabado (0 si no hay voz grabada).</summary>
+        public float GetSpeechDuration(VoiceType type)
+        {
+            if (voiceProfile == null || !voiceProfile.HasCustomVoice(type)) return 0f;
+            AudioClip c = voiceProfile.GetVoice(type);
+            return c != null ? c.length : 0f;
+        }
 
         public void PlayVoice(VoiceType type, float volume = 1f)
         {
@@ -71,9 +85,16 @@ namespace FightFace
                            || (BattleUI.Instance != null && BattleUI.Instance.faceCustomizerPanel != null && BattleUI.Instance.faceCustomizerPanel.activeSelf);
 
             if (isMenuOpen) return;
-            if (BattleManager.Instance != null && !BattleManager.Instance.IsMatchActive && type != VoiceType.Victory) return;
+            if (BattleManager.Instance != null && !BattleManager.Instance.IsMatchActive && type != VoiceType.Victory && type != VoiceType.Intro && type != VoiceType.Outro) return;
             if (Time.timeScale <= 0f) return;
 
+            bool isSpeech = (type == VoiceType.Intro || type == VoiceType.Outro);
+
+            if (type == VoiceType.Victory)
+            {
+                if (Time.time - lastVictoryVoiceTime < 1.5f) return;
+                lastVictoryVoiceTime = Time.time;
+            }
             if (type == VoiceType.Attack)
             {
                 if (Time.time - lastAttackVoiceTime < 0.55f) return;
@@ -85,7 +106,31 @@ namespace FightFace
                 lastHurtVoiceTime = Time.time;
             }
 
-            float pitch = UnityEngine.Random.Range(0.96f, 1.04f) * (playerId == 2 ? 1.05f : 0.98f);
+            float pitch = isSpeech ? 1.0f : UnityEngine.Random.Range(0.96f, 1.04f) * (playerId == 2 ? 1.05f : 0.98f);
+
+            if (isSpeech)
+            {
+                if (FightAudioManager.Instance == null) return;
+
+                if (voiceProfile != null && voiceProfile.HasCustomVoice(type))
+                {
+                    FightAudioManager.Instance.PlayFighterVoice(voiceProfile.GetVoice(type), volume, 1.0f);
+                }
+                else if (type == VoiceType.Outro && voiceProfile != null && voiceProfile.HasCustomVoice(VoiceType.Victory))
+                {
+                    FightAudioManager.Instance.PlayFighterVoice(voiceProfile.GetVoice(VoiceType.Victory), volume, 1.0f);
+                }
+                else
+                {
+                    FightAudioManager.Instance.PlayProceduralVoice(type, volume * 0.85f, playerId == 2 ? 1.05f : 0.96f);
+                }
+
+                if (faceControllerRight != null && voiceProfileHead2 != null && voiceProfileHead2.HasCustomVoice(type))
+                {
+                    FightAudioManager.Instance.PlayFighterVoice(voiceProfileHead2.GetVoice(type), volume * 0.85f, 1.08f);
+                }
+                return;
+            }
 
             if (voiceProfile != null && voiceProfile.HasCustomVoice(type))
             {
@@ -1102,19 +1147,10 @@ namespace FightFace
 
             rb.linearVelocity = Vector2.zero;
 
-            // 3. Ganador celebra con FOTO GANADOR 😎
-            if (opponent != null)
+            // 3. Zoom dramático al ganador (BattleManager dispara TriggerVictory(isMatchFinal) para evitar doble audio)
+            if (opponent != null && DynamicFightCamera.Instance != null)
             {
-                FighterController winnerFighter = opponent.GetComponent<FighterController>();
-                if (winnerFighter != null)
-                {
-                    winnerFighter.TriggerVictory();
-                }
-
-                if (DynamicFightCamera.Instance != null)
-                {
-                    DynamicFightCamera.Instance.TriggerKOZoom(opponent);
-                }
+                DynamicFightCamera.Instance.TriggerKOZoom(opponent);
             }
 
             if (BattleManager.Instance != null)
@@ -1126,7 +1162,7 @@ namespace FightFace
         /// <summary>
         /// Victoria: El luchador triunfador exhibe su Foto Ganador (Foto 4).
         /// </summary>
-        public void TriggerVictory()
+        public void TriggerVictory(bool isMatchFinal = false)
         {
             if (!isAlive) return;
 
@@ -1144,7 +1180,7 @@ namespace FightFace
                 bodyController.PlayVictoryAnimation();
             }
 
-            PlayVoice(VoiceType.Victory);
+            PlayVoice(isMatchFinal ? VoiceType.Outro : VoiceType.Victory, isMatchFinal ? 1.15f : 1.0f);
 
             rb.linearVelocity = Vector2.zero;
         }

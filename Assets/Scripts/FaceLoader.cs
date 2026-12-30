@@ -291,7 +291,9 @@ namespace FightFace
                 new Color(0.98f, 0.82f, 0.65f), // Melocotón
                 new Color(0.88f, 0.75f, 0.60f), // Oliva
                 new Color(0.75f, 0.88f, 0.95f), // Fantasmal
-                new Color(1f, 0.90f, 0.75f)     // Dorado
+                new Color(1f, 0.90f, 0.75f),    // Dorado
+                new Color(0.97f, 0.82f, 0.82f), // Rosado (Pijamero)
+                new Color(0.90f, 0.70f, 0.55f)  // Canela (Chef)
             };
 
             Color[] bandPalette = {
@@ -302,10 +304,12 @@ namespace FightFace
                 new Color(0.75f, 0.2f, 0.85f), // Morado
                 new Color(0.95f, 0.5f, 0.1f),  // Naranja
                 new Color(0.1f, 0.85f, 0.85f), // Cian
-                new Color(0.15f, 0.15f, 0.15f) // Negro
+                new Color(0.15f, 0.15f, 0.15f), // Negro
+                new Color(1f, 0.55f, 0.75f),    // Rosa (Pijamero)
+                new Color(0.97f, 0.97f, 0.97f)  // Blanco (Chef)
             };
 
-            int idx = Mathf.Clamp(fighterId - 1, 0, skinPalette.Length - 1);
+            int idx = fighterId > 10 ? 7 : Mathf.Clamp(fighterId - 1, 0, skinPalette.Length - 1);
             Color skin = skinPalette[idx];
             Color band = bandPalette[idx];
 
@@ -525,6 +529,7 @@ namespace FightFace
                 case FighterBodyType.Playero: return "El Playero";
                 case FighterBodyType.Oficinista: return "Oficinista Furioso";
                 case FighterBodyType.Pijamero: return "El Pijamero";
+                case FighterBodyType.Chef: return "Chef Infernal";
                 default: return "Luchador";
             }
         }
@@ -566,6 +571,7 @@ namespace FightFace
                 case FighterBodyType.Playero: return "¡El rey del verano! Pelea con su flotador de patito inflable amarillo y patadas con salpicaduras.";
                 case FighterBodyType.Oficinista: return "¡Harto del trabajo! Ataca con su maletín de cuero ejecutivo y corbata desatada al viento.";
                 case FighterBodyType.Pijamero: return "¡Recién despertado de la siesta! Golpea con pantuflas de conejo de peluche y pijama de estrellas.";
+                case FighterBodyType.Chef: return "¡La cocina es su ring! Chef flameante con gorro gigante, delantal salpicado y sartenes de combate.";
                 default: return "";
             }
         }
@@ -583,6 +589,7 @@ namespace FightFace
                 case FighterBodyType.Playero: return new Vector3(0.05f, 1.95f, 0);
                 case FighterBodyType.Oficinista: return new Vector3(0.00f, 1.85f, 0);
                 case FighterBodyType.Pijamero: return new Vector3(-0.02f, 1.80f, 0);
+                case FighterBodyType.Chef: return new Vector3(0.00f, 1.84f, 0);
                 default: return new Vector3(0, 1.85f, 0);
             }
         }
@@ -657,6 +664,9 @@ namespace FightFace
 
         public static Sprite LoadFighterCardSprite(FighterBodyType bodyType)
         {
+            Sprite packedCard = LoadArtSprite($"Fighter_{bodyType}_card", new Vector2(0.5f, 0.5f), 100f);
+            if (packedCard != null) return packedCard;
+
             string fname = $"Fighter_{bodyType}_card.png";
             string path = Path.Combine(Application.dataPath, "Sprites", "Fighters", fname);
             if (!File.Exists(path))
@@ -683,6 +693,7 @@ namespace FightFace
                 case FighterBodyType.Playero: return LoadFighterCardSprite(FighterBodyType.Musculoso);
                 case FighterBodyType.Oficinista: return LoadFighterCardSprite(FighterBodyType.Flaco);
                 case FighterBodyType.Pijamero: return LoadFighterCardSprite(FighterBodyType.Gordo);
+                case FighterBodyType.Chef: return LoadFighterCardSprite(FighterBodyType.Musculoso);
                 case FighterBodyType.DosCabezas: return LoadFighterCardSprite(FighterBodyType.Gordo);
                 default: return null;
             }
@@ -690,6 +701,10 @@ namespace FightFace
 
         public static Sprite LoadFighterThumbSprite(FighterBodyType bodyType)
         {
+            Sprite packedThumb = LoadArtSprite($"Fighter_{bodyType}_thumb", new Vector2(0.5f, 0.5f), 100f)
+                              ?? LoadArtSprite($"Fighter_{bodyType}_card", new Vector2(0.5f, 0.5f), 100f);
+            if (packedThumb != null) return packedThumb;
+
             string fname = $"Fighter_{bodyType}_thumb.png";
             string path = Path.Combine(Application.dataPath, "Sprites", "Fighters", fname);
             if (!File.Exists(path))
@@ -716,6 +731,7 @@ namespace FightFace
                 case FighterBodyType.Playero: return LoadFighterThumbSprite(FighterBodyType.Musculoso);
                 case FighterBodyType.Oficinista: return LoadFighterThumbSprite(FighterBodyType.Flaco);
                 case FighterBodyType.Pijamero: return LoadFighterThumbSprite(FighterBodyType.Gordo);
+                case FighterBodyType.Chef: return LoadFighterThumbSprite(FighterBodyType.Musculoso);
                 case FighterBodyType.DosCabezas: return LoadFighterThumbSprite(FighterBodyType.Gordo);
                 default: return null;
             }
@@ -731,9 +747,10 @@ namespace FightFace
                 case FighterBodyType.Mujer: return StageType.MujerRooftop;
                 case FighterBodyType.Mujer2: return StageType.GuerreraBamboo;
                 case FighterBodyType.DosCabezas: return StageType.DosCabezasScrapyard;
-                case FighterBodyType.Playero: return StageType.MusculosoBeach;
-                case FighterBodyType.Oficinista: return StageType.MujerRooftop;
-                case FighterBodyType.Pijamero: return StageType.FlacoDojo;
+                case FighterBodyType.Playero: return StageType.PlayeroPool;
+                case FighterBodyType.Oficinista: return StageType.OficinistaOffice;
+                case FighterBodyType.Pijamero: return StageType.PijameroBedroom;
+                case FighterBodyType.Chef: return StageType.ChefKitchen;
                 default: return StageType.GordoMarket;
             }
         }
@@ -749,6 +766,10 @@ namespace FightFace
                 case StageType.MujerRooftop: return $"🏙️ AZOTEA CYBERPUNK ({GetFighterDisplayName(FighterBodyType.Mujer)})";
                 case StageType.GuerreraBamboo: return $"🎋 BOSQUE DE BAMBÚ ({GetFighterDisplayName(FighterBodyType.Mujer2)})";
                 case StageType.DosCabezasScrapyard: return $"⚙️ HANGAR ROBÓTICO MECHA ({GetFighterDisplayName(FighterBodyType.DosCabezas)})";
+                case StageType.PlayeroPool: return $"🏊 PISCINA TROPICAL AL ATARDECER ({GetFighterDisplayName(FighterBodyType.Playero)})";
+                case StageType.OficinistaOffice: return $"🏢 OFICINA EN CAOS ({GetFighterDisplayName(FighterBodyType.Oficinista)})";
+                case StageType.PijameroBedroom: return $"🌙 DORMITORIO DE ENSUEÑO ({GetFighterDisplayName(FighterBodyType.Pijamero)})";
+                case StageType.ChefKitchen: return $"🔥 COCINA INFERNAL ({GetFighterDisplayName(FighterBodyType.Chef)})";
                 case StageType.MGMGrand: return "🏟️ MGM GRAND ARENA (Las Vegas - Gran Final)";
                 default: return "🏟️ MGM GRAND ARENA";
             }
@@ -765,9 +786,89 @@ namespace FightFace
                 case StageType.MujerRooftop: return $"Plataforma en lo alto de un rascacielos iluminada por neones de {GetFighterDisplayName(FighterBodyType.Mujer)}.";
                 case StageType.GuerreraBamboo: return $"Claro místico en el bosque de bambú iluminado por luna llena de {GetFighterDisplayName(FighterBodyType.Mujer2)}.";
                 case StageType.DosCabezasScrapyard: return $"Taller mecha de alta tecnología y robótica de {GetFighterDisplayName(FighterBodyType.DosCabezas)}.";
+                case StageType.PlayeroPool: return "Club de playa con piscina turquesa, patitos inflables y luces de neón bajo un cielo naranja.";
+                case StageType.OficinistaOffice: return "Oficina nocturna con papeles volando, monitores brillantes y la ciudad al fondo.";
+                case StageType.PijameroBedroom: return "Dormitorio gigante con almohadas, peluches que alientan y luna llena en la ventana.";
+                case StageType.ChefKitchen: return "Cocina de restaurante en llamas con sartenes colgantes, vapor y azulejos a cuadros.";
                 case StageType.MGMGrand: return "El gran cuadrilátero de campeonato mundial bajo focos y multitud de Las Vegas.";
                 default: return "";
             }
+        }
+
+        private static readonly Dictionary<string, Sprite> artCache = new Dictionary<string, Sprite>();
+        private static readonly Dictionary<string, FaceProfile> profileCache = new Dictionary<string, FaceProfile>();
+        private static readonly Dictionary<StageType, Sprite> stageCache = new Dictionary<StageType, Sprite>();
+
+        public static void InvalidateFighterCache(int id, int headIndex = 0)
+        {
+            string key = $"{id}_{headIndex}";
+            if (profileCache.ContainsKey(key)) profileCache.Remove(key);
+        }
+
+        public static void ClearProfileCache()
+        {
+            profileCache.Clear();
+        }
+
+        /// <summary>
+        /// Frase de presentación (antes de la pelea) limpia para LegacyRuntime.ttf.
+        /// </summary>
+        public static string GetFighterIntroQuote(FighterBodyType body)
+        {
+            switch (body)
+            {
+                case FighterBodyType.Gordo: return "Traigo hambre de victoria y dos quintales de poder. ¡A comer golpes!";
+                case FighterBodyType.Flaco: return "La velocidad es mi escudo y el viento mi puño. ¡Preparado!";
+                case FighterBodyType.Musculoso: return "Nadie resiste mi gancho de oro. ¡El ring me pertenece!";
+                case FighterBodyType.Mujer: return "Voy a despeinarte con una patada relámpago. ¡Guardia arriba!";
+                case FighterBodyType.Mujer2: return "Silencio, concentración y un golpe certero. ¡En guardia!";
+                case FighterBodyType.DosCabezas: return "Dos cabezas piensan y golpean mejor que una. ¡Sistemas listos!";
+                case FighterBodyType.Playero: return "Vine directo desde la piscina con mi patito y sin piedad.";
+                case FighterBodyType.Oficinista: return "Se canceló la reunión... hoy cobro las horas extra a golpes.";
+                case FighterBodyType.Pijamero: return "Me despertaron de la siesta... ¡alguien va a pagar por esto!";
+                case FighterBodyType.Chef: return "Precalentando la sartén a fuego máximo. ¡Hoy se sirve nocaut!";
+                default: return "¡Listo para el combate!";
+            }
+        }
+
+        /// <summary>
+        /// Frase final de victoria (después de ganar la pelea) limpia para LegacyRuntime.ttf.
+        /// </summary>
+        public static string GetFighterOutroQuote(FighterBodyType body)
+        {
+            switch (body)
+            {
+                case FighterBodyType.Gordo: return "¡Triunfo redondo! Ahora sí me gané una pizza doble.";
+                case FighterBodyType.Flaco: return "Entrena cien años más si quieres alcanzar mi ritmo.";
+                case FighterBodyType.Musculoso: return "¡Un campeón indiscutible! ¿Quién es el siguiente retador?";
+                case FighterBodyType.Mujer: return "¡Estilo, altura y nocaut! Una victoria impecable.";
+                case FighterBodyType.Mujer2: return "La disciplina siempre vence a la prisa. Combate concluido.";
+                case FighterBodyType.DosCabezas: return "Victoria confirmada al cien por ciento. ¡Confeti activado!";
+                case FighterBodyType.Playero: return "¡Qué ola de golpes! De vuelta al sol y a celebrar.";
+                case FighterBodyType.Oficinista: return "Informe cerrado: victoria total. Nos vemos el lunes.";
+                case FighterBodyType.Pijamero: return "Gané sin quitarme las pantuflas. ¡Ahora a dormir!";
+                case FighterBodyType.Chef: return "¡Plato servido bien caliente! Gracias por venir a mi cocina.";
+                default: return "¡Victoria total en Fight Face!";
+            }
+        }
+
+        /// <summary>
+        /// Carga arte empaquetado en Assets/Resources/Art (funciona en PC, Android y Editor).
+        /// </summary>
+        public static Sprite LoadArtSprite(string resourceName, Vector2 pivot, float pixelsPerUnit)
+        {
+            string key = $"{resourceName}_{pivot.x:F2}_{pivot.y:F2}_{pixelsPerUnit:F0}";
+            if (artCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
+
+            Texture2D tex = Resources.Load<Texture2D>("Art/" + resourceName);
+            if (tex == null) return null;
+
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Sprite s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), pivot, pixelsPerUnit);
+            s.name = resourceName;
+            artCache[key] = s;
+            return s;
         }
 
         public static Sprite LoadStageSprite(StageType stage, FighterBodyType fallbackOpponent = FighterBodyType.Gordo)
@@ -776,6 +877,11 @@ namespace FightFace
             if (target == StageType.Auto)
             {
                 target = GetHomeStageForFighter(fallbackOpponent);
+            }
+
+            if (stageCache.TryGetValue(target, out Sprite cachedStage) && cachedStage != null)
+            {
+                return cachedStage;
             }
 
             string filename;
@@ -787,8 +893,43 @@ namespace FightFace
                 case StageType.MujerRooftop: filename = "Stage_Mujer_Rooftop.png"; break;
                 case StageType.GuerreraBamboo: filename = "Stage_Guerrera_Bamboo.png"; break;
                 case StageType.DosCabezasScrapyard: filename = "Stage_DosCabezas_Scrapyard.png"; break;
+                case StageType.PlayeroPool: filename = "Stage_Playero_Pool.png"; break;
+                case StageType.OficinistaOffice: filename = "Stage_Oficinista_Office.png"; break;
+                case StageType.PijameroBedroom: filename = "Stage_Pijamero_Bedroom.png"; break;
+                case StageType.ChefKitchen: filename = "Stage_Chef_Kitchen.png"; break;
                 case StageType.MGMGrand:
                 default: filename = "Stage_MGM_Grand.png"; break;
+            }
+
+            // 1) Recursos empaquetados dentro del juego (PC y Android)
+            string resName = Path.GetFileNameWithoutExtension(filename);
+            Sprite packed = LoadArtSprite(resName, new Vector2(0.5f, 0.5f), 100f);
+            if (packed != null)
+            {
+                stageCache[target] = packed;
+                return packed;
+            }
+
+            // 2) Escenario procedural exclusivo para Cocina Infernal (si no hay PNG/JPG externo)
+            if (target == StageType.ChefKitchen)
+            {
+                string externalChef = Path.Combine(Application.dataPath, "Sprites", "Stages", filename);
+                if (!File.Exists(externalChef))
+                {
+                    Sprite chefSprite = GenerateChefKitchenStageSprite();
+                    stageCache[target] = chefSprite;
+                    return chefSprite;
+                }
+            }
+
+            if (target != StageType.MGMGrand)
+            {
+                Sprite grand = LoadArtSprite("Stage_MGM_Grand", new Vector2(0.5f, 0.5f), 100f);
+                if (grand != null && !File.Exists(Path.Combine(Application.dataPath, "Sprites", "Stages", filename)))
+                {
+                    stageCache[target] = grand;
+                    return grand;
+                }
             }
 
             string[] candidatePaths = {
@@ -813,6 +954,7 @@ namespace FightFace
                             tex.wrapMode = TextureWrapMode.Clamp;
                             Sprite s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
                             s.name = Path.GetFileNameWithoutExtension(filename);
+                            stageCache[target] = s;
                             return s;
                         }
                     }
@@ -824,6 +966,174 @@ namespace FightFace
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Genera el escenario retro 16-bit procedural "Cocina Infernal" (640x360, 16:9).
+        /// </summary>
+        private static Sprite GenerateChefKitchenStageSprite()
+        {
+            const int W = 640, H = 360;
+            Texture2D tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            Color32[] px = new Color32[W * H];
+
+            int floorTop = 94; // ~26% inferior para el suelo del combate
+
+            for (int y = 0; y < H; y++)
+            {
+                float ny = (float)y / H;
+                for (int x = 0; x < W; x++)
+                {
+                    float nx = (float)x / W;
+                    Color c;
+
+                    if (y < floorTop)
+                    {
+                        // Piso ajedrezado con perspectiva y brillo cálido de los hornos
+                        float py = 1f - (float)y / floorTop; // 0 atrás, 1 adelante
+                        float persp = Mathf.Lerp(1.0f, 2.35f, py);
+                        float tx = (nx - 0.5f) * 16f / persp + 8f;
+                        float ty = Mathf.Pow(py, 0.85f) * 4.5f;
+                        bool whiteTile = (((Mathf.FloorToInt(tx) + Mathf.FloorToInt(ty)) & 1) == 0);
+                        Color tileBase = whiteTile ? new Color(0.84f, 0.78f, 0.70f) : new Color(0.18f, 0.16f, 0.18f);
+                        float warmGlow = Mathf.Clamp01(1f - Mathf.Abs(nx - 0.5f) * 1.4f) * (1f - py) * 0.35f;
+                        c = Color.Lerp(tileBase, new Color(1.0f, 0.58f, 0.18f), warmGlow);
+                        // Sombra de zócalo donde toca la pared
+                        if (y > floorTop - 6) c *= Mathf.Lerp(0.55f, 1f, (float)(floorTop - y) / 6f);
+                        // Brillo sutil de línea de baldosa
+                        if (Mathf.Abs(tx - Mathf.Round(tx)) < 0.03f || Mathf.Abs(ty - Mathf.Round(ty)) < 0.04f) c *= 0.82f;
+                    }
+                    else
+                    {
+                        // Pared de azulejos cálidos / ladrillo ahumado
+                        Color topWall = new Color(0.14f, 0.06f, 0.06f);
+                        Color midWall = new Color(0.36f, 0.13f, 0.09f);
+                        c = Color.Lerp(midWall, topWall, Mathf.Clamp01((ny - 0.26f) / 0.74f));
+
+                        // Azulejos de cocina en la parte media-baja
+                        if (y < 235)
+                        {
+                            int bx = x % 32, by = y % 18;
+                            float shade = ((x / 32 + y / 18) % 2 == 0) ? 1.0f : 0.90f;
+                            Color brick = new Color(0.46f, 0.18f, 0.12f) * shade;
+                            if (bx == 0 || by == 0) brick = new Color(0.20f, 0.08f, 0.06f);
+                            c = Color.Lerp(brick, c, Mathf.Clamp01((y - 165f) / 70f));
+                        }
+
+                        // Dos hornos de ladrillo con fuego rugiente y un fogón central
+                        float[] ovenCenters = { 0.21f, 0.50f, 0.79f };
+                        for (int oi = 0; oi < ovenCenters.Length; oi++)
+                        {
+                            float dx = nx - ovenCenters[oi];
+                            float halfW = (oi == 1) ? 0.115f : 0.085f;
+                            if (Mathf.Abs(dx) < halfW && y >= floorTop && y < 228)
+                            {
+                                // Cuerpo del horno/cocina
+                                if (y >= 175 && y < 228)
+                                {
+                                    // Campana extractora metálica
+                                    float hoodT = (float)(y - 175) / 53f;
+                                    float hoodHW = Mathf.Lerp(halfW * 1.15f, halfW * 0.65f, hoodT);
+                                    if (Mathf.Abs(dx) < hoodHW)
+                                    {
+                                        float metal = 0.28f + 0.18f * Mathf.Sin(dx * 30f + 1.2f);
+                                        c = new Color(metal, metal * 0.92f, metal * 0.98f);
+                                    }
+                                }
+                                else
+                                {
+                                    c = new Color(0.24f, 0.12f, 0.10f);
+                                    // Boca del horno con arco de fuego
+                                    float mouthW = halfW * 0.72f;
+                                    float mouthY = (y - 108f) / 52f;
+                                    if (Mathf.Abs(dx) < mouthW && mouthY >= 0f && mouthY <= 1f)
+                                    {
+                                        float arch = 1f - (dx / mouthW) * (dx / mouthW);
+                                        if (mouthY <= arch * 0.95f)
+                                        {
+                                            float flameWave = Mathf.Sin(x * 0.22f + oi * 2f) * 0.18f + Mathf.Cos(x * 0.41f) * 0.10f;
+                                            float flameH = Mathf.Clamp01(mouthY / (0.62f + flameWave));
+                                            Color fCol = flameH < 0.35f
+                                                ? Color.Lerp(new Color(1f, 0.97f, 0.62f), new Color(1f, 0.66f, 0.10f), flameH / 0.35f)
+                                                : Color.Lerp(new Color(1f, 0.56f, 0.08f), new Color(0.85f, 0.12f, 0.04f), (flameH - 0.35f) / 0.65f);
+                                            c = fCol;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Resplandor ambiental de las llamas sobre la pared
+                        for (int oi = 0; oi < ovenCenters.Length; oi++)
+                        {
+                            float gdx = (nx - ovenCenters[oi]) / 0.18f;
+                            float gdy = (ny - 0.38f) / 0.22f;
+                            float g = Mathf.Exp(-(gdx * gdx + gdy * gdy) * 2.2f);
+                            c += new Color(0.42f, 0.16f, 0.03f) * g;
+                        }
+
+                        // Mesones de acero inoxidable laterales
+                        if ((nx < 0.10f || nx > 0.90f) && y >= floorTop && y < 148)
+                        {
+                            c = (y > 140) ? new Color(0.75f, 0.78f, 0.84f) : new Color(0.32f, 0.34f, 0.40f);
+                        }
+
+                        // Barra superior y sartenes de cobre colgantes
+                        if (y >= 282 && y <= 290 && nx > 0.06f && nx < 0.94f)
+                        {
+                            c = new Color(0.16f, 0.14f, 0.16f);
+                        }
+                        for (int p = 0; p < 7; p++)
+                        {
+                            float pxPan = 0.14f + p * 0.12f;
+                            float pdx = nx - pxPan;
+                            int panBottom = 242 + (p % 2) * 8;
+                            // Mango colgante
+                            if (Mathf.Abs(pdx) < 0.004f && y >= panBottom + 16 && y <= 284)
+                            {
+                                c = new Color(0.15f, 0.11f, 0.10f);
+                            }
+                            // Disco de sartén / olla de cobre
+                            float rx = pdx / 0.024f;
+                            float ry = (float)(y - panBottom) / 14f;
+                            float rd = rx * rx + ry * ry;
+                            if (rd < 1.0f)
+                            {
+                                Color copper = (p % 2 == 0) ? new Color(0.84f, 0.44f, 0.18f) : new Color(0.68f, 0.70f, 0.76f);
+                                float rim = rd > 0.72f ? 0.55f : (rx < -0.25f ? 1.25f : 0.92f);
+                                c = copper * rim;
+                            }
+                        }
+
+                        // Columnas de vapor translúcido subiendo desde los fogones
+                        for (int s = 0; s < 3; s++)
+                        {
+                            float sx = ovenCenters[s] + Mathf.Sin(ny * 14f + s * 1.7f) * 0.025f;
+                            float sd = Mathf.Abs(nx - sx);
+                            if (sd < 0.06f && ny > 0.44f && ny < 0.92f)
+                            {
+                                float sa = (1f - sd / 0.06f) * Mathf.Sin((ny - 0.44f) / 0.48f * Mathf.PI) * 0.14f;
+                                c = Color.Lerp(c, new Color(1.0f, 0.90f, 0.76f), sa);
+                            }
+                        }
+                    }
+
+                    // Viñeta oscura arcade en bordes
+                    float vx = (nx - 0.5f) * 2f;
+                    float vy = (ny - 0.5f) * 2f;
+                    float vig = 1f - Mathf.Clamp01((vx * vx * 0.35f + vy * vy * 0.30f) - 0.12f) * 0.65f;
+                    c = new Color(Mathf.Clamp01(c.r * vig), Mathf.Clamp01(c.g * vig), Mathf.Clamp01(c.b * vig), 1f);
+                    px[y * W + x] = c;
+                }
+            }
+
+            tex.SetPixels32(px);
+            tex.Apply();
+            Sprite spr = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 46.5f);
+            spr.name = "Stage_Chef_Kitchen_Procedural";
+            return spr;
         }
 
         public static Sprite LoadStageMGMSprite()
@@ -867,6 +1177,13 @@ namespace FightFace
 
         public static FaceProfile LoadProfileForFighter(int id, string defaultName, int headIndex = 0)
         {
+            string cacheKey = $"{id}_{headIndex}";
+            if (profileCache.TryGetValue(cacheKey, out FaceProfile cached) && cached != null)
+            {
+                cached.fighterName = defaultName;
+                return cached;
+            }
+
             FaceProfile profile = new FaceProfile();
             profile.fighterId = id;
             profile.fighterName = defaultName;
@@ -879,23 +1196,28 @@ namespace FightFace
 
             if (Directory.Exists(dirLocal1) && profile.LoadFromDirectory(dirLocal1))
             {
+                profileCache[cacheKey] = profile;
                 return profile;
             }
             if (Directory.Exists(dirLocal2) && profile.LoadFromDirectory(dirLocal2))
             {
+                profileCache[cacheKey] = profile;
                 return profile;
             }
             if (Directory.Exists(dir1) && profile.LoadFromDirectory(dir1))
             {
+                profileCache[cacheKey] = profile;
                 return profile;
             }
             if (Directory.Exists(dir2) && profile.LoadFromDirectory(dir2))
             {
+                profileCache[cacheKey] = profile;
                 return profile;
             }
 
             FaceProfile def = CreateDefaultProceduralProfile(id + (headIndex * 10));
             def.fighterName = defaultName;
+            profileCache[cacheKey] = def;
             return def;
         }
     }

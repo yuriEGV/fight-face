@@ -131,6 +131,10 @@ namespace FightFace
             {
                 BattleManager.Instance.stageBackdropRenderer = bgSr;
             }
+
+            var atmosphere = arena.GetComponent<StageAtmosphereController>();
+            if (atmosphere == null) atmosphere = arena.AddComponent<StageAtmosphereController>();
+            atmosphere.ApplyAtmosphereForStage(StageType.Auto, FighterBodyType.Gordo);
         }
 
         private void SetupCombatEffects()
@@ -342,6 +346,9 @@ namespace FightFace
             var netLobby = canvasObj.AddComponent<NetworkLobbyUI>();
             netLobby.BuildLobbyUI(canvasObj.transform);
 
+            var campaignMgr = canvasObj.AddComponent<CampaignManager>();
+            campaignMgr.BuildUI(canvasObj.transform);
+
             // Controles Táctiles en Pantalla para Celulares / Android (y testeable en PC con tecla T)
             BuildVirtualTouchControlsUI(canvasObj.transform);
 
@@ -359,6 +366,18 @@ namespace FightFace
             topRect.pivot = new Vector2(0.5f, 1);
             topRect.sizeDelta = new Vector2(0, 140);
             topRect.anchoredPosition = new Vector2(0, 0);
+
+            // Placa arcade semitransparente detrás del HUD superior para máxima legibilidad
+            GameObject hudPlate = new GameObject("TopHudPlate");
+            hudPlate.transform.SetParent(topBar.transform, false);
+            var hpRect = hudPlate.AddComponent<RectTransform>();
+            hpRect.anchorMin = new Vector2(0.01f, 0.08f);
+            hpRect.anchorMax = new Vector2(0.99f, 0.94f);
+            hpRect.offsetMin = Vector2.zero;
+            hpRect.offsetMax = Vector2.zero;
+            var hpImg = hudPlate.AddComponent<Image>();
+            hpImg.color = new Color(0.04f, 0.05f, 0.12f, 0.68f);
+            hpImg.raycastTarget = false;
 
             Sprite whiteSprite = CreateWhiteUiSprite();
 
@@ -712,6 +731,24 @@ namespace FightFace
             ui.timerText.fontStyle = FontStyle.Bold;
             ui.timerText.alignment = TextAnchor.MiddleCenter;
             ui.timerText.color = new Color(1f, 0.92f, 0.25f);
+
+            // Insignia de modo actual (VERSUS / ARCADE X/10 / HISTORIA X/5 / TORNEO)
+            GameObject modeBadgeObj = new GameObject("HUD_ModeBadge");
+            modeBadgeObj.transform.SetParent(topBar.transform, false);
+            var mbRect = modeBadgeObj.AddComponent<RectTransform>();
+            mbRect.anchorMin = new Vector2(0.5f, 1);
+            mbRect.anchorMax = new Vector2(0.5f, 1);
+            mbRect.pivot = new Vector2(0.5f, 1);
+            mbRect.sizeDelta = new Vector2(220, 24);
+            mbRect.anchoredPosition = new Vector2(0, -112);
+            ui.hudModeBadgeText = modeBadgeObj.AddComponent<Text>();
+            ui.hudModeBadgeText.text = "FIGHT FACE";
+            ui.hudModeBadgeText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            ui.hudModeBadgeText.fontSize = 14;
+            ui.hudModeBadgeText.fontStyle = FontStyle.Bold;
+            ui.hudModeBadgeText.alignment = TextAnchor.MiddleCenter;
+            ui.hudModeBadgeText.color = new Color(1f, 0.86f, 0.35f);
+            ui.hudModeBadgeText.raycastTarget = false;
 
             // Marcadores de Rondas Street Fighter II (V-Markers P1)
             ui.p1RoundMarkers = new Image[2];
@@ -1447,7 +1484,7 @@ namespace FightFace
             var tvtRect = tvTxtObj.AddComponent<RectTransform>();
             tvtRect.anchorMin = Vector2.zero; tvtRect.anchorMax = Vector2.one; tvtRect.sizeDelta = Vector2.zero;
             var tvTxt = tvTxtObj.AddComponent<Text>();
-            tvTxt.text = "🎙️ 2. VOCES DE BATALLA (5 GRITOS)";
+            tvTxt.text = "2. VOCES E INTRO / FINAL (7)";
             tvTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             tvTxt.fontSize = 14;
             tvTxt.fontStyle = FontStyle.Bold;
@@ -1702,6 +1739,27 @@ namespace FightFace
                 voiceMgr.UpdateAllSlotVisuals();
             });
 
+            ui.onSelectCustomizerVoicesTab = (openVoices) =>
+            {
+                if (openVoices)
+                {
+                    photoSectionObj.SetActive(false);
+                    voiceSectionObj.SetActive(true);
+                    tabFacesImg.color = new Color(0.20f, 0.22f, 0.30f);
+                    tabVoicesImg.color = new Color(0.95f, 0.35f, 0.25f);
+                    voiceMgr.SetTargetFighter(localWebcamMgr.targetFighterId, localWebcamMgr.currentHeadIndex);
+                    voiceMgr.CheckMicrophoneDevices();
+                    voiceMgr.UpdateAllSlotVisuals();
+                }
+                else
+                {
+                    photoSectionObj.SetActive(true);
+                    voiceSectionObj.SetActive(false);
+                    tabFacesImg.color = new Color(0.2f, 0.55f, 0.95f);
+                    tabVoicesImg.color = new Color(0.20f, 0.22f, 0.30f);
+                }
+            };
+
             // Botón Cerrar / Volver
             GameObject closeBtnObj = new GameObject("Btn_CloseModal");
             closeBtnObj.transform.SetParent(modalObj.transform, false);
@@ -1789,11 +1847,13 @@ namespace FightFace
             voiceMgr.recordingStatusBadge.color = new Color(1f, 0.9f, 0.3f);
 
             // 5 Slots de Voz
-            voiceMgr.slotAttack = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Attack, "1. 💥 GOLPE FUERTE / ATAQUE", "¡Toma! / ¡Muere!", 0.70f, 0.86f, 1.8f);
-            voiceMgr.slotSpecial = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Special, "2. 🌀 HADOUKEN / ESPECIAL", "¡Hadouken! / ¡Fuego!", 0.53f, 0.69f, 2.2f);
-            voiceMgr.slotHurt = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Hurt, "3. 😣 DOLOR / DAÑO", "¡Ayyy! / ¡Ouch!", 0.36f, 0.52f, 1.8f);
-            voiceMgr.slotVictory = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Victory, "4. 👑 VICTORIA / CELEBRACIÓN", "¡Soy el mejor! / ¡Gané!", 0.19f, 0.35f, 2.5f);
-            voiceMgr.slotKO = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.KO, "5. 💀 DERROTA / K.O.", "¡Nooooo! / ¡Maldición!", 0.02f, 0.18f, 2.5f);
+            voiceMgr.slotIntro = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Intro, "6. 🎤 PRESENTACIÓN (antes de pelear)", "Soy Fulano, ¡prepárate!", 0.755f, 0.88f, 6.0f);
+            voiceMgr.slotOutro = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Outro, "7. 🏆 DISCURSO FINAL (al ganar)", "¡Gracias público! ¡Soy el campeón!", 0.63f, 0.745f, 6.0f);
+            voiceMgr.slotAttack = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Attack, "1. 💥 GOLPE FUERTE / ATAQUE", "¡Toma! / ¡Muere!", 0.505f, 0.62f, 1.8f);
+            voiceMgr.slotSpecial = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Special, "2. 🌀 HADOUKEN / ESPECIAL", "¡Hadouken! / ¡Fuego!", 0.38f, 0.495f, 2.2f);
+            voiceMgr.slotHurt = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Hurt, "3. 😣 DOLOR / DAÑO", "¡Ayyy! / ¡Ouch!", 0.255f, 0.37f, 1.8f);
+            voiceMgr.slotVictory = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.Victory, "4. 👑 VICTORIA DE ROUND", "¡Soy el mejor! / ¡Gané!", 0.13f, 0.245f, 2.5f);
+            voiceMgr.slotKO = CreateVoiceSlotRow(parent, voiceMgr, VoiceType.KO, "5. 💀 DERROTA / K.O.", "¡Nooooo! / ¡Maldición!", 0.005f, 0.12f, 2.5f);
 
             voiceMgr.UpdateAllSlotVisuals();
         }
@@ -1928,25 +1988,33 @@ namespace FightFace
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
 
-            string[] names = { "1. El Gordo", "2. El Flaco", "3. El Musculoso", "4. La Mujer", "5. La Guerrera", "6. El Dos Cabezas" };
             Color[] colors = {
-                new Color(0.9f, 0.2f, 0.2f),
-                new Color(0.2f, 0.7f, 0.35f),
-                new Color(0.95f, 0.8f, 0.1f),
-                new Color(0.8f, 0.25f, 0.85f),
-                new Color(0.85f, 0.15f, 0.22f),
-                new Color(0.25f, 0.45f, 0.85f)
+                new Color(0.88f, 0.22f, 0.22f),
+                new Color(0.18f, 0.66f, 0.34f),
+                new Color(0.94f, 0.78f, 0.12f),
+                new Color(0.76f, 0.24f, 0.84f),
+                new Color(0.84f, 0.14f, 0.26f),
+                new Color(0.26f, 0.44f, 0.84f),
+                new Color(0.10f, 0.68f, 0.86f),
+                new Color(0.32f, 0.36f, 0.48f),
+                new Color(0.56f, 0.38f, 0.84f),
+                new Color(0.92f, 0.42f, 0.12f)
             };
 
-            float btnWidth = 1f / 6f;
-            for (int i = 0; i < 6; i++)
+            float btnWidth = 1f / 5f;
+            for (int i = 0; i < 10; i++)
             {
                 int fighterId = i + 1;
+                int col = i % 5;
+                int row = i / 5;
+                float yMin = (row == 0) ? 0.52f : 0.02f;
+                float yMax = (row == 0) ? 0.98f : 0.48f;
+
                 GameObject btnObj = new GameObject($"Btn_Fighter_{fighterId}");
                 btnObj.transform.SetParent(container.transform, false);
                 var bRect = btnObj.AddComponent<RectTransform>();
-                bRect.anchorMin = new Vector2(i * btnWidth + 0.005f, 0);
-                bRect.anchorMax = new Vector2((i + 1) * btnWidth - 0.005f, 1);
+                bRect.anchorMin = new Vector2(col * btnWidth + 0.005f, yMin);
+                bRect.anchorMax = new Vector2((col + 1) * btnWidth - 0.005f, yMax);
                 bRect.offsetMin = Vector2.zero;
                 bRect.offsetMax = Vector2.zero;
 
@@ -1962,9 +2030,12 @@ namespace FightFace
                 tRect.anchorMax = Vector2.one;
                 tRect.sizeDelta = Vector2.zero;
                 var txt = txtObj.AddComponent<Text>();
-                txt.text = names[i];
+                txt.text = $"{fighterId}. {FaceLoader.GetFighterDisplayName((FighterBodyType)i)}";
                 txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                txt.fontSize = 14;
+                txt.fontSize = 12;
+                txt.resizeTextForBestFit = true;
+                txt.resizeTextMinSize = 9;
+                txt.resizeTextMaxSize = 13;
                 txt.fontStyle = FontStyle.Bold;
                 txt.alignment = TextAnchor.MiddleCenter;
                 txt.color = (i == 2) ? Color.black : Color.white;
@@ -2521,8 +2592,8 @@ namespace FightFace
                 GameObject slotObj = new GameObject($"Slot_{bType}");
                 slotObj.transform.SetParent(rosterGridObj.transform, false);
                 var slRect = slotObj.AddComponent<RectTransform>();
-                slRect.anchorMin = new Vector2(i * slotWidth + 0.015f, 0.06f);
-                slRect.anchorMax = new Vector2((i + 1) * slotWidth - 0.015f, 0.94f);
+                slRect.anchorMin = new Vector2(i * slotWidth + 0.004f, 0.06f);
+                slRect.anchorMax = new Vector2((i + 1) * slotWidth - 0.004f, 0.94f);
                 slRect.offsetMin = Vector2.zero;
                 slRect.offsetMax = Vector2.zero;
 
@@ -2563,7 +2634,10 @@ namespace FightFace
                 var lbTxt = lblObj.AddComponent<Text>();
                 lbTxt.text = FaceLoader.GetFighterDisplayName(bType).ToUpper().Replace("EL ", "").Replace("LA ", "");
                 lbTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                lbTxt.fontSize = 15;
+                lbTxt.fontSize = 12;
+                lbTxt.resizeTextForBestFit = true;
+                lbTxt.resizeTextMinSize = 8;
+                lbTxt.resizeTextMaxSize = 13;
                 lbTxt.fontStyle = FontStyle.Bold;
                 lbTxt.alignment = TextAnchor.MiddleCenter;
                 lbTxt.color = new Color(1f, 0.9f, 0.25f);
@@ -2753,148 +2827,84 @@ namespace FightFace
             bnTxt.color = Color.white;
             bnTxt.verticalOverflow = VerticalWrapMode.Overflow;
 
-            // ----------------- BARRA INFERIOR DE ACCIÓN -----------------
-            // Botón 1: ¡A PELEAR! (Arcade Fight)
+            // ----------------- BARRA INFERIOR DE ACCIÓN (6 BOTONES) -----------------
             GameObject fightBtnObj = new GameObject("Btn_StartFight");
             fightBtnObj.transform.SetParent(menuObj.transform, false);
             var fbRect = fightBtnObj.AddComponent<RectTransform>();
-            fbRect.anchorMin = new Vector2(0.145f, 0.015f);
-            fbRect.anchorMax = new Vector2(0.320f, 0.078f);
-            fbRect.offsetMin = Vector2.zero;
-            fbRect.offsetMax = Vector2.zero;
-
-            var fbImg = fightBtnObj.AddComponent<Image>();
-            fbImg.color = new Color(1f, 0.35f, 0.05f);
+            fbRect.anchorMin = new Vector2(0.130f, 0.015f);
+            fbRect.anchorMax = new Vector2(0.248f, 0.078f);
+            fbRect.offsetMin = Vector2.zero; fbRect.offsetMax = Vector2.zero;
+            fightBtnObj.AddComponent<Image>().color = new Color(1f, 0.35f, 0.05f);
             var fbOutline = fightBtnObj.AddComponent<Outline>();
-            fbOutline.effectColor = new Color(1f, 0.9f, 0.2f);
-            fbOutline.effectDistance = new Vector2(3, 3);
-
+            fbOutline.effectColor = new Color(1f, 0.9f, 0.2f); fbOutline.effectDistance = new Vector2(2.5f, 2.5f);
             selectUI.fightButton = fightBtnObj.AddComponent<Button>();
             selectUI.fightButton.onClick.AddListener(selectUI.OnStartFight);
+            CreateModalButtonText(fightBtnObj.transform, "PELEAR [ENTER]");
 
-            GameObject fbTxtObj = new GameObject("Text");
-            fbTxtObj.transform.SetParent(fightBtnObj.transform, false);
-            var fbTRect = fbTxtObj.AddComponent<RectTransform>();
-            fbTRect.anchorMin = Vector2.zero;
-            fbTRect.anchorMax = Vector2.one;
-            fbTRect.sizeDelta = Vector2.zero;
-            var fbTxt = fbTxtObj.AddComponent<Text>();
-            fbTxt.text = "🔥 ¡A PELEAR! [ENTER]";
-            fbTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            fbTxt.fontSize = 17;
-            fbTxt.fontStyle = FontStyle.Bold;
-            fbTxt.alignment = TextAnchor.MiddleCenter;
-            fbTxt.color = Color.white;
-            fbTxt.raycastTarget = false;
-            fbTxt.verticalOverflow = VerticalWrapMode.Overflow;
+            GameObject arcadeBtnObj = new GameObject("Btn_ArcadeMode");
+            arcadeBtnObj.transform.SetParent(menuObj.transform, false);
+            var abRect = arcadeBtnObj.AddComponent<RectTransform>();
+            abRect.anchorMin = new Vector2(0.253f, 0.015f);
+            abRect.anchorMax = new Vector2(0.371f, 0.078f);
+            abRect.offsetMin = Vector2.zero; abRect.offsetMax = Vector2.zero;
+            arcadeBtnObj.AddComponent<Image>().color = new Color(0.88f, 0.16f, 0.22f);
+            var abOutline = arcadeBtnObj.AddComponent<Outline>();
+            abOutline.effectColor = new Color(1f, 0.85f, 0.25f); abOutline.effectDistance = new Vector2(2.5f, 2.5f);
+            selectUI.arcadeButton = arcadeBtnObj.AddComponent<Button>();
+            selectUI.arcadeButton.onClick.AddListener(selectUI.OnStartArcadeMode);
+            CreateModalButtonText(arcadeBtnObj.transform, "ARCADE [F7]");
 
-            // Botón 2: MODO TORNEO (Arcade Ladder)
+            GameObject storyBtnObj = new GameObject("Btn_StoryMode");
+            storyBtnObj.transform.SetParent(menuObj.transform, false);
+            var sbRect = storyBtnObj.AddComponent<RectTransform>();
+            sbRect.anchorMin = new Vector2(0.376f, 0.015f);
+            sbRect.anchorMax = new Vector2(0.494f, 0.078f);
+            sbRect.offsetMin = Vector2.zero; sbRect.offsetMax = Vector2.zero;
+            storyBtnObj.AddComponent<Image>().color = new Color(0.58f, 0.20f, 0.88f);
+            var sbOutline = storyBtnObj.AddComponent<Outline>();
+            sbOutline.effectColor = new Color(0.95f, 0.72f, 1f); sbOutline.effectDistance = new Vector2(2.5f, 2.5f);
+            selectUI.storyButton = storyBtnObj.AddComponent<Button>();
+            selectUI.storyButton.onClick.AddListener(selectUI.OnStartStoryMode);
+            CreateModalButtonText(storyBtnObj.transform, "HISTORIA [F9]");
+
             GameObject tourneyBtnObj = new GameObject("Btn_TournamentMode");
             tourneyBtnObj.transform.SetParent(menuObj.transform, false);
             var tbTourneyRect = tourneyBtnObj.AddComponent<RectTransform>();
-            tbTourneyRect.anchorMin = new Vector2(0.326f, 0.015f);
-            tbTourneyRect.anchorMax = new Vector2(0.500f, 0.078f);
-            tbTourneyRect.offsetMin = Vector2.zero;
-            tbTourneyRect.offsetMax = Vector2.zero;
-
-            var tbTourneyImg = tourneyBtnObj.AddComponent<Image>();
-            tbTourneyImg.color = new Color(1f, 0.65f, 0.10f);
+            tbTourneyRect.anchorMin = new Vector2(0.499f, 0.015f);
+            tbTourneyRect.anchorMax = new Vector2(0.617f, 0.078f);
+            tbTourneyRect.offsetMin = Vector2.zero; tbTourneyRect.offsetMax = Vector2.zero;
+            tourneyBtnObj.AddComponent<Image>().color = new Color(1f, 0.65f, 0.10f);
             var tbTourneyOutline = tourneyBtnObj.AddComponent<Outline>();
-            tbTourneyOutline.effectColor = new Color(1f, 0.95f, 0.3f);
-            tbTourneyOutline.effectDistance = new Vector2(3, 3);
-
+            tbTourneyOutline.effectColor = new Color(1f, 0.95f, 0.3f); tbTourneyOutline.effectDistance = new Vector2(2.5f, 2.5f);
             selectUI.tournamentButton = tourneyBtnObj.AddComponent<Button>();
             selectUI.tournamentButton.onClick.AddListener(selectUI.OnStartTournament);
+            CreateModalButtonText(tourneyBtnObj.transform, "TORNEO [F3]");
 
-            GameObject tbTourneyTxtObj = new GameObject("Text");
-            tbTourneyTxtObj.transform.SetParent(tourneyBtnObj.transform, false);
-            var tbTourneyTRect = tbTourneyTxtObj.AddComponent<RectTransform>();
-            tbTourneyTRect.anchorMin = Vector2.zero;
-            tbTourneyTRect.anchorMax = Vector2.one;
-            tbTourneyTRect.sizeDelta = Vector2.zero;
-            var tbTourneyTxt = tbTourneyTxtObj.AddComponent<Text>();
-            tbTourneyTxt.text = "🏆 MODO TORNEO [F3]";
-            tbTourneyTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            tbTourneyTxt.fontSize = 16;
-            tbTourneyTxt.fontStyle = FontStyle.Bold;
-            tbTourneyTxt.alignment = TextAnchor.MiddleCenter;
-            tbTourneyTxt.color = Color.black;
-            tbTourneyTxt.raycastTarget = false;
-            tbTourneyTxt.verticalOverflow = VerticalWrapMode.Overflow;
-
-            // Botón 3: MODO ENTRENAMIENTO (Práctica)
             GameObject trainBtnObj = new GameObject("Btn_TrainingMode");
             trainBtnObj.transform.SetParent(menuObj.transform, false);
             var tbRect = trainBtnObj.AddComponent<RectTransform>();
-            tbRect.anchorMin = new Vector2(0.506f, 0.015f);
-            tbRect.anchorMax = new Vector2(0.680f, 0.078f);
-            tbRect.offsetMin = Vector2.zero;
-            tbRect.offsetMax = Vector2.zero;
-
-            var tbImg = trainBtnObj.AddComponent<Image>();
-            tbImg.color = new Color(0.10f, 0.70f, 0.40f);
+            tbRect.anchorMin = new Vector2(0.622f, 0.015f);
+            tbRect.anchorMax = new Vector2(0.740f, 0.078f);
+            tbRect.offsetMin = Vector2.zero; tbRect.offsetMax = Vector2.zero;
+            trainBtnObj.AddComponent<Image>().color = new Color(0.10f, 0.68f, 0.40f);
             var tbOutline = trainBtnObj.AddComponent<Outline>();
-            tbOutline.effectColor = new Color(0.4f, 1f, 0.6f);
-            tbOutline.effectDistance = new Vector2(3, 3);
-
+            tbOutline.effectColor = new Color(0.4f, 1f, 0.6f); tbOutline.effectDistance = new Vector2(2.5f, 2.5f);
             selectUI.trainingButton = trainBtnObj.AddComponent<Button>();
             selectUI.trainingButton.onClick.AddListener(selectUI.OnStartTrainingMode);
+            CreateModalButtonText(trainBtnObj.transform, "ENTRENAR [F2]");
 
-            GameObject tbTxtObj = new GameObject("Text");
-            tbTxtObj.transform.SetParent(trainBtnObj.transform, false);
-            var tbTRect = tbTxtObj.AddComponent<RectTransform>();
-            tbTRect.anchorMin = Vector2.zero;
-            tbTRect.anchorMax = Vector2.one;
-            tbTRect.sizeDelta = Vector2.zero;
-            var tbTxt = tbTxtObj.AddComponent<Text>();
-            tbTxt.text = "🥋 ENTRENAR [F2]";
-            tbTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            tbTxt.fontSize = 16;
-            tbTxt.fontStyle = FontStyle.Bold;
-            tbTxt.alignment = TextAnchor.MiddleCenter;
-            tbTxt.color = Color.white;
-            tbTxt.raycastTarget = false;
-            tbTxt.verticalOverflow = VerticalWrapMode.Overflow;
-
-            // Botón 4: 📶 MULTIJUGADOR EN RED LOCAL WI-FI
             GameObject wifiBtnObj = new GameObject("Btn_WifiLobby");
             wifiBtnObj.transform.SetParent(menuObj.transform, false);
             var wbRect = wifiBtnObj.AddComponent<RectTransform>();
-            wbRect.anchorMin = new Vector2(0.686f, 0.015f);
+            wbRect.anchorMin = new Vector2(0.745f, 0.015f);
             wbRect.anchorMax = new Vector2(0.865f, 0.078f);
-            wbRect.offsetMin = Vector2.zero;
-            wbRect.offsetMax = Vector2.zero;
-
-            var wbImg = wifiBtnObj.AddComponent<Image>();
-            wbImg.color = new Color(0.12f, 0.65f, 0.90f);
+            wbRect.offsetMin = Vector2.zero; wbRect.offsetMax = Vector2.zero;
+            wifiBtnObj.AddComponent<Image>().color = new Color(0.12f, 0.62f, 0.90f);
             var wbOutline = wifiBtnObj.AddComponent<Outline>();
-            wbOutline.effectColor = new Color(0.5f, 0.9f, 1f);
-            wbOutline.effectDistance = new Vector2(3, 3);
-
+            wbOutline.effectColor = new Color(0.5f, 0.9f, 1f); wbOutline.effectDistance = new Vector2(2.5f, 2.5f);
             var wbBtn = wifiBtnObj.AddComponent<Button>();
-            wbBtn.onClick.AddListener(() =>
-            {
-                if (NetworkLobbyUI.Instance != null)
-                {
-                    NetworkLobbyUI.Instance.OpenLobby();
-                }
-            });
-
-            GameObject wbTxtObj = new GameObject("Text");
-            wbTxtObj.transform.SetParent(wifiBtnObj.transform, false);
-            var wbTRect = wbTxtObj.AddComponent<RectTransform>();
-            wbTRect.anchorMin = Vector2.zero;
-            wbTRect.anchorMax = Vector2.one;
-            wbTRect.sizeDelta = Vector2.zero;
-            var wbTxt = wbTxtObj.AddComponent<Text>();
-            wbTxt.text = "📶 MULTIJUGADOR [N]";
-            wbTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            wbTxt.fontSize = 16;
-            wbTxt.fontStyle = FontStyle.Bold;
-            wbTxt.alignment = TextAnchor.MiddleCenter;
-            wbTxt.color = Color.white;
-            wbTxt.raycastTarget = false;
-            wbTxt.verticalOverflow = VerticalWrapMode.Overflow;
+            wbBtn.onClick.AddListener(() => { if (NetworkLobbyUI.Instance != null) NetworkLobbyUI.Instance.OpenLobby(); });
+            CreateModalButtonText(wifiBtnObj.transform, "WI-FI [N]");
 
             // Pistas de controles (Inferior Izquierda)
             GameObject hintObj = new GameObject("ControlsHint");
@@ -3394,67 +3404,44 @@ namespace FightFace
                 nInput.onEndEdit.AddListener(selectUI.OnP2NameChanged);
             }
 
-            // Botón 1: Cámara y Voces
+            // Botón 1: Cámara
             GameObject camBtnObj = new GameObject($"Btn_Webcam_P{playerNum}");
             camBtnObj.transform.SetParent(cardObj.transform, false);
             var cbRect = camBtnObj.AddComponent<RectTransform>();
-            cbRect.anchorMin = new Vector2(0.04f, 0.02f);
-            cbRect.anchorMax = new Vector2(0.48f, 0.105f);
-            cbRect.offsetMin = Vector2.zero;
-            cbRect.offsetMax = Vector2.zero;
-
-            var cbImg = camBtnObj.AddComponent<Image>();
-            cbImg.color = playerNum == 1 ? new Color(0.18f, 0.65f, 0.95f) : new Color(0.70f, 0.25f, 0.95f);
+            cbRect.anchorMin = new Vector2(0.03f, 0.02f);
+            cbRect.anchorMax = new Vector2(0.33f, 0.105f);
+            cbRect.offsetMin = Vector2.zero; cbRect.offsetMax = Vector2.zero;
+            camBtnObj.AddComponent<Image>().color = playerNum == 1 ? new Color(0.18f, 0.65f, 0.95f) : new Color(0.70f, 0.25f, 0.95f);
             var cbBtn = camBtnObj.AddComponent<Button>();
-
             if (playerNum == 1) selectUI.p1WebcamButton = cbBtn;
             else selectUI.p2WebcamButton = cbBtn;
+            CreateModalButtonText(camBtnObj.transform, "CAMARA");
 
-            GameObject cbTxtObj = new GameObject("Text");
-            cbTxtObj.transform.SetParent(camBtnObj.transform, false);
-            var cbTRect = cbTxtObj.AddComponent<RectTransform>();
-            cbTRect.anchorMin = Vector2.zero;
-            cbTRect.anchorMax = Vector2.one;
-            cbTRect.sizeDelta = Vector2.zero;
-            var cbTxt = cbTxtObj.AddComponent<Text>();
-            cbTxt.text = $"📷 CÁMARA";
-            cbTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            cbTxt.fontSize = 15;
-            cbTxt.fontStyle = FontStyle.Bold;
-            cbTxt.alignment = TextAnchor.MiddleCenter;
-            cbTxt.color = Color.white;
-            cbTxt.verticalOverflow = VerticalWrapMode.Overflow;
-
-            // Botón 2: Subir Rostro desde PC
+            // Botón 2: Subir Foto
             GameObject uploadBtnObj = new GameObject($"Btn_Upload_P{playerNum}");
             uploadBtnObj.transform.SetParent(cardObj.transform, false);
             var ubRect = uploadBtnObj.AddComponent<RectTransform>();
-            ubRect.anchorMin = new Vector2(0.52f, 0.02f);
-            ubRect.anchorMax = new Vector2(0.96f, 0.105f);
-            ubRect.offsetMin = Vector2.zero;
-            ubRect.offsetMax = Vector2.zero;
-
-            var ubImg = uploadBtnObj.AddComponent<Image>();
-            ubImg.color = new Color(0.12f, 0.65f, 0.40f);
+            ubRect.anchorMin = new Vector2(0.35f, 0.02f);
+            ubRect.anchorMax = new Vector2(0.65f, 0.105f);
+            ubRect.offsetMin = Vector2.zero; ubRect.offsetMax = Vector2.zero;
+            uploadBtnObj.AddComponent<Image>().color = new Color(0.12f, 0.65f, 0.40f);
             var ubBtn = uploadBtnObj.AddComponent<Button>();
-
             if (playerNum == 1) selectUI.p1UploadFileButton = ubBtn;
             else selectUI.p2UploadFileButton = ubBtn;
+            CreateModalButtonText(uploadBtnObj.transform, "SUBIR FOTO");
 
-            GameObject ubTxtObj = new GameObject("Text");
-            ubTxtObj.transform.SetParent(uploadBtnObj.transform, false);
-            var ubTRect = ubTxtObj.AddComponent<RectTransform>();
-            ubTRect.anchorMin = Vector2.zero;
-            ubTRect.anchorMax = Vector2.one;
-            ubTRect.sizeDelta = Vector2.zero;
-            var ubTxt = ubTxtObj.AddComponent<Text>();
-            ubTxt.text = $"📁 SUBIR ROSTRO";
-            ubTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            ubTxt.fontSize = 15;
-            ubTxt.fontStyle = FontStyle.Bold;
-            ubTxt.alignment = TextAnchor.MiddleCenter;
-            ubTxt.color = Color.white;
-            ubTxt.verticalOverflow = VerticalWrapMode.Overflow;
+            // Botón 3: Estudio de Voces / Intro y Discurso Final
+            GameObject voiceBtnObj = new GameObject($"Btn_Voices_P{playerNum}");
+            voiceBtnObj.transform.SetParent(cardObj.transform, false);
+            var vcRect = voiceBtnObj.AddComponent<RectTransform>();
+            vcRect.anchorMin = new Vector2(0.67f, 0.02f);
+            vcRect.anchorMax = new Vector2(0.97f, 0.105f);
+            vcRect.offsetMin = Vector2.zero; vcRect.offsetMax = Vector2.zero;
+            voiceBtnObj.AddComponent<Image>().color = new Color(0.92f, 0.30f, 0.16f);
+            var vcBtn = voiceBtnObj.AddComponent<Button>();
+            if (playerNum == 1) selectUI.p1VoiceButton = vcBtn;
+            else selectUI.p2VoiceButton = vcBtn;
+            CreateModalButtonText(voiceBtnObj.transform, "VOCES / INTRO");
         }
 
         private void BuildPreFightPromptModal(Transform parent, CharacterSelectUI selectUI)
@@ -3540,51 +3527,57 @@ namespace FightFace
             });
             CreateModalButtonText(btnP2.transform, "📷 CAMBIAR FOTOS P2");
 
-            // 3. Subir Rostro desde PC
-            GameObject btnUp = new GameObject("Btn_UploadPC");
-            btnUp.transform.SetParent(modal.transform, false);
-            var upRect = btnUp.AddComponent<RectTransform>();
-            upRect.anchorMin = new Vector2(0.08f, 0.23f);
-            upRect.anchorMax = new Vector2(0.48f, 0.35f);
-            upRect.offsetMin = Vector2.zero; upRect.offsetMax = Vector2.zero;
-            var upImg = btnUp.AddComponent<Image>();
-            upImg.color = new Color(0.15f, 0.65f, 0.40f);
-            var upBtn = btnUp.AddComponent<Button>();
-            upBtn.onClick.AddListener(() =>
+            // 3. Grabar Intro / Voces P1
+            GameObject btnVP1 = new GameObject("Btn_VoiceP1");
+            btnVP1.transform.SetParent(modal.transform, false);
+            var vp1Rect = btnVP1.AddComponent<RectTransform>();
+            vp1Rect.anchorMin = new Vector2(0.08f, 0.22f);
+            vp1Rect.anchorMax = new Vector2(0.48f, 0.35f);
+            vp1Rect.offsetMin = Vector2.zero; vp1Rect.offsetMax = Vector2.zero;
+            btnVP1.AddComponent<Image>().color = new Color(0.92f, 0.30f, 0.16f);
+            btnVP1.AddComponent<Button>().onClick.AddListener(() =>
             {
                 modal.SetActive(false);
-                selectUI.OnP1UploadPhoto();
+                selectUI.OpenP1VoiceStudio();
             });
-            CreateModalButtonText(btnUp.transform, "📁 SUBIR ROSTRO (PC)");
+            CreateModalButtonText(btnVP1.transform, "GRABAR INTRO / VOZ P1");
 
-            // 4. ¡A PELEAR AHORA!
+            // 4. Grabar Intro / Voces P2
+            GameObject btnVP2 = new GameObject("Btn_VoiceP2");
+            btnVP2.transform.SetParent(modal.transform, false);
+            var vp2Rect = btnVP2.AddComponent<RectTransform>();
+            vp2Rect.anchorMin = new Vector2(0.52f, 0.22f);
+            vp2Rect.anchorMax = new Vector2(0.92f, 0.35f);
+            vp2Rect.offsetMin = Vector2.zero; vp2Rect.offsetMax = Vector2.zero;
+            btnVP2.AddComponent<Image>().color = new Color(0.84f, 0.20f, 0.42f);
+            btnVP2.AddComponent<Button>().onClick.AddListener(() =>
+            {
+                modal.SetActive(false);
+                selectUI.OpenP2VoiceStudio();
+            });
+            CreateModalButtonText(btnVP2.transform, "GRABAR INTRO / VOZ P2");
+
+            // 5. ¡A PELEAR AHORA!
             GameObject btnFight = new GameObject("Btn_FightNow");
             btnFight.transform.SetParent(modal.transform, false);
             var fRect = btnFight.AddComponent<RectTransform>();
-            fRect.anchorMin = new Vector2(0.52f, 0.23f);
-            fRect.anchorMax = new Vector2(0.92f, 0.35f);
+            fRect.anchorMin = new Vector2(0.08f, 0.05f);
+            fRect.anchorMax = new Vector2(0.58f, 0.18f);
             fRect.offsetMin = Vector2.zero; fRect.offsetMax = Vector2.zero;
-            var fImg = btnFight.AddComponent<Image>();
-            fImg.color = new Color(1f, 0.4f, 0.1f);
-            var fBtn = btnFight.AddComponent<Button>();
-            fBtn.onClick.AddListener(() =>
-            {
-                selectUI.ExecuteStartFight();
-            });
-            CreateModalButtonText(btnFight.transform, "🔥 ¡A PELEAR!");
+            btnFight.AddComponent<Image>().color = new Color(1f, 0.4f, 0.1f);
+            btnFight.AddComponent<Button>().onClick.AddListener(() => selectUI.ExecuteStartFight());
+            CreateModalButtonText(btnFight.transform, "¡A PELEAR AHORA!");
 
-            // 5. Botón Cerrar / Cancelar
+            // 6. Botón Cerrar / Cancelar
             GameObject btnCancel = new GameObject("Btn_Cancel");
             btnCancel.transform.SetParent(modal.transform, false);
             var cRect = btnCancel.AddComponent<RectTransform>();
-            cRect.anchorMin = new Vector2(0.30f, 0.05f);
-            cRect.anchorMax = new Vector2(0.70f, 0.16f);
+            cRect.anchorMin = new Vector2(0.62f, 0.05f);
+            cRect.anchorMax = new Vector2(0.92f, 0.18f);
             cRect.offsetMin = Vector2.zero; cRect.offsetMax = Vector2.zero;
-            var cImg = btnCancel.AddComponent<Image>();
-            cImg.color = new Color(0.25f, 0.28f, 0.35f);
-            var cBtn = btnCancel.AddComponent<Button>();
-            cBtn.onClick.AddListener(() => modal.SetActive(false));
-            CreateModalButtonText(btnCancel.transform, "VOLVER AL MENÚ");
+            btnCancel.AddComponent<Image>().color = new Color(0.25f, 0.28f, 0.35f);
+            btnCancel.AddComponent<Button>().onClick.AddListener(() => modal.SetActive(false));
+            CreateModalButtonText(btnCancel.transform, "VOLVER");
 
             modal.SetActive(false);
         }

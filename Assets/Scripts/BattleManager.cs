@@ -29,6 +29,7 @@ namespace FightFace
         [Header("Escenario")]
         public StageType selectedStage = StageType.Auto;
         public SpriteRenderer stageBackdropRenderer;
+        public float cpuDifficultyMultiplier = 1.0f;
 
         [Header("Reglas Street Fighter II (Mejor de 3 Rondas)")]
         public int p1RoundsWon = 0;
@@ -91,6 +92,11 @@ namespace FightFace
                     stageBackdropRenderer.transform.localScale = new Vector3(scale, scale, 1f);
                 }
             }
+
+            if (StageAtmosphereController.Instance != null)
+            {
+                StageAtmosphereController.Instance.ApplyAtmosphereForStage(stage, p2BodyType);
+            }
         }
 
         private IEnumerator MatchStartRoutine()
@@ -118,28 +124,34 @@ namespace FightFace
             {
                 TournamentManager.Instance.isTournamentModeActive = false;
             }
+            if (CampaignManager.Instance != null)
+            {
+                CampaignManager.Instance.CancelCampaign();
+            }
 
             p1BodyType = p1Body;
             p2BodyType = p2Body;
             isTrainingMode = training;
             isP2ControlledByAI = isTrainingMode ? false : p2AI;
             selectedStage = stage;
+            cpuDifficultyMultiplier = 1.0f;
 
             ApplyFighterSetup(p1Body, p2Body, isP2ControlledByAI);
 
             if (BattleUI.Instance != null)
             {
                 BattleUI.Instance.HideCharacterSelectMenu();
+                BattleUI.Instance.SetHudModeBadge(training ? "ENTRENAMIENTO" : (p2AI ? "VERSUS CPU" : "VERSUS 2P"));
                 if (!training)
                 {
                     if (isP2ControlledByAI)
                     {
-                        BattleUI.Instance.ShowBanner("🎮 1P: WASD / JOYSTICK  vs  🤖 OPONENTE: CPU (IA)", 2.5f);
+                        BattleUI.Instance.ShowBanner("1P: WASD / JOYSTICK  vs  RIVAL: CPU (IA)", 2.0f);
                     }
                     else
                     {
                         string padNote = FightInput.IsGamepad1AssignedToP2 ? " (Mando 1 en 2P)" : "";
-                        BattleUI.Instance.ShowBanner("🎮 1P: WASD + [F][G][R][T]\n👥 2P: FLECHAS [←][→][↑][↓] + [L][K][P][O]" + padNote, 3.8f);
+                        BattleUI.Instance.ShowBanner("1P: WASD + [F][G][R][T]\n2P: FLECHAS + [L][K][P][O]" + padNote, 2.8f);
                     }
                 }
             }
@@ -150,6 +162,53 @@ namespace FightFace
             }
 
             RestartMatch();
+        }
+
+        public void StartCampaignFight(FighterBodyType p1Body, FighterBodyType p2Body, StageType stage, float cpuMult, string hudLabel)
+        {
+            if (TournamentManager.Instance != null)
+            {
+                TournamentManager.Instance.isTournamentModeActive = false;
+            }
+
+            p1BodyType = p1Body;
+            p2BodyType = p2Body;
+            isTrainingMode = false;
+            isP2ControlledByAI = true;
+            selectedStage = stage;
+            cpuDifficultyMultiplier = Mathf.Clamp(cpuMult, 0.8f, 1.3f);
+
+            ApplyFighterSetup(p1Body, p2Body, true);
+
+            if (BattleUI.Instance != null)
+            {
+                BattleUI.Instance.HideCharacterSelectMenu();
+                BattleUI.Instance.SetHudModeBadge(hudLabel);
+            }
+
+            RestartMatch();
+        }
+
+        private void ApplyArchetypeStats(FighterController fc, FighterBodyType body, float mult)
+        {
+            if (fc == null) return;
+            float f = 1.0f, v = 1.0f, d = 1.0f;
+            switch (body)
+            {
+                case FighterBodyType.Gordo: f = 1.12f; v = 0.88f; d = 1.14f; break;
+                case FighterBodyType.Flaco: f = 0.90f; v = 1.14f; d = 0.88f; break;
+                case FighterBodyType.Musculoso: f = 1.12f; v = 0.98f; d = 1.06f; break;
+                case FighterBodyType.Mujer: f = 0.95f; v = 1.10f; d = 0.94f; break;
+                case FighterBodyType.Mujer2: f = 0.98f; v = 1.12f; d = 0.96f; break;
+                case FighterBodyType.DosCabezas: f = 1.08f; v = 0.94f; d = 1.04f; break;
+                case FighterBodyType.Playero: f = 1.00f; v = 1.04f; d = 1.00f; break;
+                case FighterBodyType.Oficinista: f = 1.08f; v = 1.02f; d = 0.96f; break;
+                case FighterBodyType.Pijamero: f = 0.94f; v = 1.08f; d = 1.06f; break;
+                case FighterBodyType.Chef: f = 1.06f; v = 1.04f; d = 0.98f; break;
+            }
+            fc.statFuerza = Mathf.Clamp(f * mult, 0.75f, 1.45f);
+            fc.statVelocidad = Mathf.Clamp(v * Mathf.Lerp(1f, mult, 0.5f), 0.75f, 1.35f);
+            fc.statDefensa = Mathf.Clamp(d * mult, 0.75f, 1.35f);
         }
 
         public void ApplyFighterSetup(FighterBodyType p1Body, FighterBodyType p2Body, bool p2AI)
@@ -208,6 +267,7 @@ namespace FightFace
                 }
 
                 player1.voiceProfile = VoiceLoader.LoadProfileForFighter(p1Id, player1.fighterName, 0);
+                ApplyArchetypeStats(player1, p1Body, 1.0f);
             }
 
             if (player2 != null)
@@ -263,6 +323,7 @@ namespace FightFace
                 }
 
                 player2.voiceProfile = VoiceLoader.LoadProfileForFighter(p2Id, player2.fighterName, 0);
+                ApplyArchetypeStats(player2, p2Body, (player2.isAI ? cpuDifficultyMultiplier : 1.0f));
             }
 
             if (BattleUI.Instance != null)
@@ -351,6 +412,13 @@ namespace FightFace
                     BattleUI.Instance.SetTrainingModeUI(false);
                     BattleUI.Instance.UpdateTimer(roundTimeSeconds);
 
+                    // Presentación por voz grabada de ambos luchadores antes de empezar la pelea (solo Round 1)
+                    if (roundNum == 1)
+                    {
+                        yield return StartCoroutine(PlayFighterIntroductionRoutine(player1, p1BodyType, p1SpawnPos, "PRESENTACION J1", FaceType.Ganador));
+                        yield return StartCoroutine(PlayFighterIntroductionRoutine(player2, p2BodyType, p2SpawnPos, isP2ControlledByAI ? "PRESENTACION RIVAL" : "PRESENTACION J2", FaceType.Enojo));
+                    }
+
                     string roundMsg = (roundNum == 1) ? "ROUND 1" : (roundNum == 2 ? "ROUND 2" : "FINAL ROUND");
                     BattleUI.Instance.ShowBanner(roundMsg, 1.1f);
                 }
@@ -410,6 +478,41 @@ namespace FightFace
             Time.timeScale = 1.0f;
         }
 
+        private IEnumerator PlayFighterIntroductionRoutine(FighterController fc, FighterBodyType bodyType, Vector3 spawnPos, string header, FaceType face)
+        {
+            if (fc == null) yield break;
+
+            if (fc.faceController != null) fc.faceController.SetFace(face);
+            if (fc.faceControllerRight != null) fc.faceControllerRight.SetFace(face);
+            if (fc.bodyController != null) fc.bodyController.PlayVictoryAnimation();
+
+            bool hasVoice = fc.HasRecordedVoice(VoiceType.Intro);
+            float duration = hasVoice ? Mathf.Clamp(fc.GetSpeechDuration(VoiceType.Intro) + 0.4f, 1.8f, 6.5f) : 1.55f;
+            string tag = hasVoice ? "[VOZ GRABADA]" : "[INTRO ARCADE]";
+            string quote = FaceLoader.GetFighterIntroQuote(bodyType);
+
+            if (BattleUI.Instance != null)
+            {
+                BattleUI.Instance.ShowBanner($"{header}: {fc.fighterName.ToUpper()} {tag}\n\"{quote}\"", duration);
+            }
+
+            fc.PlayVoice(VoiceType.Intro, 1.15f);
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                if (elapsed > 0.55f && FightInput.GetConfirm())
+                {
+                    FightAudioManager.Instance?.StopFighterVoice();
+                    break;
+                }
+                yield return null;
+            }
+
+            fc.ResetFighter(spawnPos);
+        }
+
         private IEnumerator RoundTimerRoutine()
         {
             if (isTrainingMode)
@@ -467,9 +570,13 @@ namespace FightFace
                 if (defeated.faceControllerRight != null) defeated.faceControllerRight.SetFace(FaceType.KO);
             }
 
+            int nextP1Wins = p1RoundsWon + (winner == player1 ? 1 : 0);
+            int nextP2Wins = p2RoundsWon + (winner == player2 ? 1 : 0);
+            bool isMatchFinal = (nextP1Wins >= RoundsToWin || nextP2Wins >= RoundsToWin);
+
             if (winner != null)
             {
-                winner.TriggerVictory();
+                winner.TriggerVictory(isMatchFinal);
             }
 
             if (BattleUI.Instance != null)
@@ -478,8 +585,8 @@ namespace FightFace
             }
 
             // Anotar ronda ganada
-            if (winner == player1) p1RoundsWon++;
-            else p2RoundsWon++;
+            p1RoundsWon = nextP1Wins;
+            p2RoundsWon = nextP2Wins;
 
             if (BattleUI.Instance != null)
             {
@@ -487,9 +594,9 @@ namespace FightFace
             }
 
             // Comprobar si se ha alcanzado la victoria del combate (Mejor de 3)
-            if (p1RoundsWon >= RoundsToWin || p2RoundsWon >= RoundsToWin)
+            if (isMatchFinal)
             {
-                StartCoroutine(ShowWinnerScreenDelayed(winner, defeated, 1.4f));
+                StartCoroutine(ShowWinnerScreenDelayed(winner, defeated, 1.2f));
             }
             else
             {
@@ -515,6 +622,35 @@ namespace FightFace
         private IEnumerator ShowWinnerScreenDelayed(FighterController winner, FighterController loser, float delay)
         {
             yield return new WaitForSeconds(delay);
+
+            if (winner != null)
+            {
+                FighterBodyType winBody = (winner == player1) ? p1BodyType : p2BodyType;
+                bool hasOutro = winner.HasRecordedVoice(VoiceType.Outro);
+                float outroDur = hasOutro ? Mathf.Clamp(winner.GetSpeechDuration(VoiceType.Outro), 1.6f, 6.0f) : 1.6f;
+                string tag = hasOutro ? "[VOZ FINAL]" : "[VICTORIA]";
+                string quote = FaceLoader.GetFighterOutroQuote(winBody);
+
+                if (BattleUI.Instance != null)
+                {
+                    BattleUI.Instance.ShowBanner($"VICTORIA DE {winner.fighterName.ToUpper()} {tag}\n\"{quote}\"", outroDur);
+                }
+
+                float waitTime = Mathf.Max(0.8f, outroDur - 0.4f);
+                float elapsed = 0f;
+                while (elapsed < waitTime)
+                {
+                    elapsed += Time.deltaTime;
+                    if (elapsed > 0.65f && FightInput.GetConfirm()) break;
+                    yield return null;
+                }
+            }
+
+            if (CampaignManager.Instance != null && CampaignManager.Instance.IsCampaignActive)
+            {
+                CampaignManager.Instance.OnMatchCompleted(winner == player1, winner, loser);
+                yield break;
+            }
 
             if (TournamentManager.Instance != null && TournamentManager.Instance.isTournamentModeActive)
             {
@@ -558,7 +694,11 @@ namespace FightFace
                 }
             }
 
-            if (winner != null) winner.TriggerVictory();
+            int nextP1Wins = p1RoundsWon + (winner == player1 ? 1 : 0);
+            int nextP2Wins = p2RoundsWon + (winner == player2 ? 1 : 0);
+            bool isMatchFinal = (nextP1Wins >= RoundsToWin || nextP2Wins >= RoundsToWin);
+
+            if (winner != null) winner.TriggerVictory(isMatchFinal);
             if (loser != null && winner != loser)
             {
                 if (loser.faceController != null) loser.faceController.SetFace(FaceType.KO);
@@ -570,17 +710,17 @@ namespace FightFace
                 BattleUI.Instance.ShowBanner("¡TIME OVER!", 2.0f);
             }
 
-            if (winner == player1) p1RoundsWon++;
-            else p2RoundsWon++;
+            p1RoundsWon = nextP1Wins;
+            p2RoundsWon = nextP2Wins;
 
             if (BattleUI.Instance != null)
             {
                 BattleUI.Instance.UpdateRoundWins(p1RoundsWon, p2RoundsWon);
             }
 
-            if (p1RoundsWon >= RoundsToWin || p2RoundsWon >= RoundsToWin)
+            if (isMatchFinal)
             {
-                StartCoroutine(ShowWinnerScreenDelayed(winner, loser, 1.4f));
+                StartCoroutine(ShowWinnerScreenDelayed(winner, loser, 1.2f));
             }
             else
             {

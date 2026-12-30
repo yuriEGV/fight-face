@@ -116,7 +116,7 @@ namespace FightFace
         {
             roster.Clear();
 
-            // 9 Luchadores oficiales de Fight Face con personalidades y colores únicos
+            // 10 Luchadores oficiales de Fight Face con personalidades y colores únicos
             Color[] suits = {
                 new Color(0.9f, 0.2f, 0.2f),   // 1. Gordo (Rojo / Azul)
                 new Color(0.2f, 0.65f, 0.35f), // 2. Flaco (Verde kung-fu Bruce Lee)
@@ -126,7 +126,8 @@ namespace FightFace
                 new Color(0.25f, 0.25f, 0.30f),// 6. Hombre-Máquina (Cyborg cómico)
                 new Color(0.10f, 0.65f, 0.95f),// 7. Playero (Azul cielo con patito inflable)
                 new Color(0.20f, 0.22f, 0.35f),// 8. Oficinista (Traje ejecutivo y corbata)
-                new Color(0.60f, 0.40f, 0.85f) // 9. Pijamero (Pijama estrellas y pantuflas conejo)
+                new Color(0.60f, 0.40f, 0.85f),// 9. Pijamero (Pijama estrellas y pantuflas conejo)
+                new Color(0.97f, 0.97f, 0.97f) // 10. Chef Infernal (Chaqueta blanca y delantal)
             };
 
             Color[] gloves = {
@@ -138,10 +139,11 @@ namespace FightFace
                 new Color(0.85f, 0.6f, 0.1f),  // Hombre-Máquina
                 new Color(1f, 0.85f, 0.1f),   // Playero (Amarillo patito)
                 new Color(0.40f, 0.25f, 0.15f),// Oficinista (Cuero maletín)
-                new Color(1f, 0.75f, 0.85f)    // Pijamero (Rosa conejo)
+                new Color(1f, 0.75f, 0.85f),   // Pijamero (Rosa conejo)
+                new Color(0.95f, 0.45f, 0.10f) // Chef (Manoplas de horno)
             };
 
-            for (int i = 1; i <= 9; i++)
+            for (int i = 1; i <= 10; i++)
             {
                 FighterBodyType bType = (FighterBodyType)(i - 1);
                 string fName = FaceLoader.GetFighterDisplayName(bType);

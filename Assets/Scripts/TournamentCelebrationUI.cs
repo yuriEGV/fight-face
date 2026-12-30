@@ -568,6 +568,8 @@ namespace FightFace
                     return $"¡Objetivo trimestral completado con 100% de éxito! ¡Mi maletín ahora llevará este glorioso trofeo de campeón! ¡El lunes renuncio y me dedico al boxeo!";
                 case 9: // Pijamero
                     return $"¡Zzz... ¿gané? ¡Mis pantuflas de conejo resistieron hasta el final y somos campeones! ¡Ahora una siesta de victoria de 14 horas seguidas!";
+                case 10: // Chef
+                    return $"¡La receta del campeón: 3 cucharadas de valentía y un puñetazo flameado! ¡Este trofeo va directo a la vitrina de mi restaurante!";
                 default:
                     return $"¡{name.ToUpper()} ha conquistado la cima de Fight Face! ¡Un campeón absoluto e histórico para la posteridad!";
             }
