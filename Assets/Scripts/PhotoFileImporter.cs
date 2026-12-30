@@ -45,11 +45,20 @@ namespace FightFace
         [DllImport("comdlg32.dll", SetLastError = true, CharSet = CharSet.Auto)]
         private static extern bool GetOpenFileName([In, Out] OpenFileNameStruct ofn);
 
+        public static bool IsFileDialogSupported =>
+            Application.platform == RuntimePlatform.WindowsPlayer ||
+            Application.platform == RuntimePlatform.WindowsEditor;
+
         /// <summary>
         /// Abre el diálogo nativo de Windows para que el usuario elija una foto de su PC.
         /// </summary>
         public static string PromptSelectImageFile(string dialogTitle = "Selecciona una foto para Fight Face")
         {
+            if (!IsFileDialogSupported)
+            {
+                return null;
+            }
+
             try
             {
                 OpenFileNameStruct ofn = new OpenFileNameStruct();

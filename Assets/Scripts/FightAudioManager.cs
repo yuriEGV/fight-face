@@ -403,7 +403,7 @@ namespace FightFace
 
         public string GetVoiceVolumeText()
         {
-            return $"🗣️ VOCES [V]: {Mathf.RoundToInt(voiceVolumeMultiplier * 100f)}%";
+            return $"VOCES: {Mathf.RoundToInt(voiceVolumeMultiplier * 100f)}%";
         }
 
         public void PlayFighterVoice(AudioClip clip, float volume = 1f, float pitch = 1f)

@@ -136,6 +136,10 @@ namespace FightFace
         public Text voiceVolumeText;
         public Image voiceVolumeImage;
 
+        [Header("Control de Tamaño de Letra")]
+        public Button fontScaleButton;
+        public Text fontScaleButtonText;
+
         [Header("Selector de Escenarios")]
         public StageType selectedStage = StageType.Auto;
         public Image stagePreviewImage;
@@ -176,12 +180,27 @@ namespace FightFace
             }
         }
 
+        public void OnCycleFontScaleClicked()
+        {
+            Transform root = transform.parent != null ? transform.parent : transform;
+            ArcadeSkin.CycleFontScale(root);
+            UpdateFontScaleVisuals();
+        }
+
+        public void UpdateFontScaleVisuals()
+        {
+            if (fontScaleButtonText != null)
+            {
+                fontScaleButtonText.text = ArcadeSkin.GetFontScaleLabel();
+            }
+        }
+
         public void UpdateMusicToggleVisuals()
         {
             bool isEnabled = FightAudioManager.Instance != null && FightAudioManager.Instance.isMusicEnabled;
             if (musicToggleText != null)
             {
-                musicToggleText.text = isEnabled ? "🎵 MÚSICA [M]: SÍ" : "🔇 MÚSICA [M]: NO";
+                musicToggleText.text = isEnabled ? "MUSICA: SI" : "MUSICA: NO";
                 musicToggleText.color = isEnabled ? Color.white : new Color(1f, 0.85f, 0.85f);
             }
             if (musicToggleImage != null)
@@ -284,6 +303,11 @@ namespace FightFace
 
             UpdateMusicToggleVisuals();
             UpdateVoiceVolumeVisuals();
+            if (fontScaleButton != null)
+            {
+                fontScaleButton.onClick.AddListener(OnCycleFontScaleClicked);
+            }
+            UpdateFontScaleVisuals();
 
             if (p2AIToggleButton != null)
             {
@@ -553,7 +577,7 @@ namespace FightFace
                     p1SelectorOutline.effectColor = new Color(1f, 0.90f, 0.20f, 1f);
                     p1SelectorOutline.effectDistance = new Vector2(4f, 4f);
                 }
-                if (p1SelectorText != null) p1SelectorText.text = "<b>🔴\nMOVIENDO\nPLAYER 1\n[ACTIVO]</b>";
+                if (p1SelectorText != null) p1SelectorText.text = "<b>JUGADOR 1\nROJO\n[ACTIVO]</b>";
 
                 // Botón selector P2 (Azul Inactivo)
                 if (p2SelectorBg != null) p2SelectorBg.color = new Color(0.10f, 0.18f, 0.30f, 0.85f);
@@ -562,19 +586,19 @@ namespace FightFace
                     p2SelectorOutline.effectColor = new Color(0.20f, 0.40f, 0.70f, 0.6f);
                     p2SelectorOutline.effectDistance = new Vector2(1.5f, 1.5f);
                 }
-                if (p2SelectorText != null) p2SelectorText.text = "🔵\nELEGIR\nPLAYER 2\n(AZUL)";
+                if (p2SelectorText != null) p2SelectorText.text = "JUGADOR 2\n(AZUL)";
 
                 if (selectionBannerText != null)
                 {
-                    selectionBannerText.text = "<color=#FF5533>👉 MOVIENDO: <b>🔴 PLAYER 1 (ROJO)</b></color>  •  <color=#FFD700>Toca un personaje de la lista</color>";
+                    selectionBannerText.text = "<color=#FF8866>ELIGIENDO: <b>JUGADOR 1 (ROJO)</b></color>  •  <color=#FFE066>Toca un luchador arriba</color>";
                 }
                 if (p1HeaderText != null)
                 {
-                    p1HeaderText.text = "🔴 JUGADOR 1  <color=#FFFF00>[▶ MOVIENDO]</color>";
+                    p1HeaderText.text = "JUGADOR 1 [ACTIVO]";
                 }
                 if (p2HeaderText != null)
                 {
-                    p2HeaderText.text = "🔵 OPONENTE  <color=#7799BB>(Toca para mover)</color>";
+                    p2HeaderText.text = "OPONENTE";
                 }
             }
             else
@@ -599,7 +623,7 @@ namespace FightFace
                     p1SelectorOutline.effectColor = new Color(0.60f, 0.25f, 0.20f, 0.6f);
                     p1SelectorOutline.effectDistance = new Vector2(1.5f, 1.5f);
                 }
-                if (p1SelectorText != null) p1SelectorText.text = "🔴\nELEGIR\nPLAYER 1\n(ROJO)";
+                if (p1SelectorText != null) p1SelectorText.text = "JUGADOR 1\n(ROJO)";
 
                 // Botón selector P2 (Azul Activo)
                 if (p2SelectorBg != null) p2SelectorBg.color = new Color(0.12f, 0.55f, 0.98f, 1f);
@@ -608,19 +632,19 @@ namespace FightFace
                     p2SelectorOutline.effectColor = new Color(1f, 0.90f, 0.20f, 1f);
                     p2SelectorOutline.effectDistance = new Vector2(4f, 4f);
                 }
-                if (p2SelectorText != null) p2SelectorText.text = "<b>🔵\nMOVIENDO\nPLAYER 2\n[ACTIVO]</b>";
+                if (p2SelectorText != null) p2SelectorText.text = "<b>JUGADOR 2\nAZUL\n[ACTIVO]</b>";
 
                 if (selectionBannerText != null)
                 {
-                    selectionBannerText.text = "<color=#33B4FF>👉 MOVIENDO: <b>🔵 PLAYER 2 (AZUL)</b></color>  •  <color=#FFD700>Toca un personaje de la lista</color>";
+                    selectionBannerText.text = "<color=#66CCFF>ELIGIENDO: <b>JUGADOR 2 (AZUL)</b></color>  •  <color=#FFE066>Toca un luchador arriba</color>";
                 }
                 if (p1HeaderText != null)
                 {
-                    p1HeaderText.text = "🔴 JUGADOR 1  <color=#7799BB>(Toca para mover)</color>";
+                    p1HeaderText.text = "JUGADOR 1";
                 }
                 if (p2HeaderText != null)
                 {
-                    p2HeaderText.text = "🔵 OPONENTE  <color=#FFFF00>[▶ MOVIENDO]</color>";
+                    p2HeaderText.text = "OPONENTE [ACTIVO]";
                 }
             }
         }
@@ -698,6 +722,7 @@ namespace FightFace
             }
             if (p2ModeCpuText != null)
             {
+                p2ModeCpuText.text = "VS CPU";
                 p2ModeCpuText.color = p2IsAI ? Color.white : new Color(0.65f, 0.75f, 0.85f);
                 p2ModeCpuText.fontStyle = p2IsAI ? FontStyle.Bold : FontStyle.Normal;
             }
@@ -713,13 +738,14 @@ namespace FightFace
             }
             if (p2ModeHumanText != null)
             {
+                p2ModeHumanText.text = "2P HUMANO";
                 p2ModeHumanText.color = !p2IsAI ? Color.white : new Color(0.65f, 0.75f, 0.85f);
                 p2ModeHumanText.fontStyle = !p2IsAI ? FontStyle.Bold : FontStyle.Normal;
             }
 
             if (p2AILabelText != null)
             {
-                p2AILabelText.text = p2IsAI ? "🤖 MODO: CPU (IA)" : "👥 MODO: 2P HUMANO";
+                p2AILabelText.text = p2IsAI ? "MODO: CPU (IA)" : "MODO: 2P HUMANO";
             }
 
             // Las características (FUERZA, VELOCIDAD, DEFENSA, TÉCNICA) SIEMPRE DEBEN ESTAR VISIBLES Y NUNCA TAPADAS
@@ -735,7 +761,7 @@ namespace FightFace
 
             if (p2GamepadAssignButton != null)
             {
-                p2GamepadAssignButton.gameObject.SetActive(!p2IsAI);
+                p2GamepadAssignButton.gameObject.SetActive(!p2IsAI && !Application.isMobilePlatform);
             }
             if (p2GamepadAssignText != null)
             {
@@ -1086,11 +1112,11 @@ namespace FightFace
             {
                 if (currentGameMode == GameMode.Training)
                 {
-                    p2AILabelText.text = "🥋 MODO: ENTRENAMIENTO";
+                    p2AILabelText.text = "MODO: ENTRENAMIENTO";
                 }
                 else
                 {
-                    p2AILabelText.text = p2IsAI ? "🤖 MODO: CPU (IA)" : "🎮 MODO: 2P HUMANO";
+                    p2AILabelText.text = p2IsAI ? "MODO: CPU (IA)" : "MODO: 2P HUMANO";
                 }
             }
 
@@ -1263,6 +1289,7 @@ namespace FightFace
             RefreshRosterHighlights();
             UpdateMusicToggleVisuals();
             UpdateVoiceVolumeVisuals();
+            UpdateFontScaleVisuals();
             UpdateP2ControllerModeUI();
             UpdateSelectingPlayerVisuals();
         }

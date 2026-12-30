@@ -24,6 +24,123 @@ namespace FightFace
             "Panel_ArcadeContinue", "TopHudPlate"
         };
 
+        private const string FontScalePrefKey = "FF_FontScaleIndex";
+        private static readonly float[] FontScaleValues = { 1.00f, 1.25f, 1.50f };
+        private static readonly string[] FontScaleLabels = { "LETRA: NORMAL", "LETRA: GRANDE", "LETRA: MAXIMA" };
+
+        public static int GetFontScaleIndex()
+        {
+            return Mathf.Clamp(PlayerPrefs.GetInt(FontScalePrefKey, 1), 0, FontScaleValues.Length - 1);
+        }
+
+        public static float GetFontScaleMultiplier()
+        {
+            return FontScaleValues[GetFontScaleIndex()];
+        }
+
+        public static string GetFontScaleLabel()
+        {
+            return FontScaleLabels[GetFontScaleIndex()];
+        }
+
+        public static void CycleFontScale(Transform canvasRoot)
+        {
+            int next = (GetFontScaleIndex() + 1) % FontScaleValues.Length;
+            PlayerPrefs.SetInt(FontScalePrefKey, next);
+            PlayerPrefs.Save();
+            if (canvasRoot != null)
+            {
+                ApplyFontScale(canvasRoot);
+            }
+        }
+
+        public static void ApplyFontScale(Transform root)
+        {
+            if (root == null) return;
+            float scale = GetFontScaleMultiplier();
+
+            foreach (Text t in root.GetComponentsInChildren<Text>(true))
+            {
+                string clean = Clean(t.text);
+                var meta = t.GetComponent<ArcadeTextMeta>();
+                if (meta == null) meta = t.gameObject.AddComponent<ArcadeTextMeta>();
+                if (!meta.initialized)
+                {
+                    meta.baseFontSize = Mathf.Max(t.fontSize, 13);
+                    meta.initialized = true;
+                }
+
+                Transform p = t.transform.parent;
+                bool isDirectButtonText = p != null
+                    && p.GetComponent<Button>() != null
+                    && p.name != "Card_Player1"
+                    && p.name != "Card_Player2";
+                bool isInputText = t.GetComponentInParent<InputField>() != null;
+
+                t.text = isDirectButtonText ? clean.ToUpperInvariant() : clean;
+
+                // Textos gigantes (timer 99, KO, conteo) no se reescalan
+                if (meta.baseFontSize >= 36)
+                {
+                    continue;
+                }
+
+                if (isDirectButtonText)
+                {
+                    t.raycastTarget = false;
+                    if (t.GetComponent<Outline>() == null)
+                    {
+                        var o = t.gameObject.AddComponent<Outline>();
+                        o.effectColor = new Color(0, 0, 0, 0.75f);
+                        o.effectDistance = new Vector2(1.2f, -1.2f);
+                    }
+
+                    var rt = t.rectTransform;
+                    if (rt != null)
+                    {
+                        bool isFullStretch = rt.anchorMin.x <= 0.01f && rt.anchorMin.y <= 0.01f
+                            && rt.anchorMax.x >= 0.99f && rt.anchorMax.y >= 0.99f;
+                        bool isThumbLabel = rt.anchorMax.y <= 0.35f;
+                        if (isFullStretch)
+                        {
+                            rt.offsetMin = new Vector2(8f, 4f);
+                            rt.offsetMax = new Vector2(-8f, -4f);
+                        }
+                        else if (isThumbLabel)
+                        {
+                            rt.offsetMin = new Vector2(3f, 1f);
+                            rt.offsetMax = new Vector2(-3f, -1f);
+                        }
+                    }
+
+                    int maxSz = Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(meta.baseFontSize, 15) * scale), 13, 28);
+                    t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    t.verticalOverflow = VerticalWrapMode.Truncate;
+                    t.resizeTextForBestFit = true;
+                    t.resizeTextMinSize = 10;
+                    t.resizeTextMaxSize = maxSz;
+                    t.fontSize = maxSz;
+                }
+                else if (isInputText)
+                {
+                    int sz = Mathf.Clamp(Mathf.RoundToInt(meta.baseFontSize * Mathf.Lerp(1f, scale, 0.75f)), 15, 23);
+                    t.resizeTextForBestFit = false;
+                    t.verticalOverflow = VerticalWrapMode.Truncate;
+                    t.fontSize = sz;
+                }
+                else
+                {
+                    int maxSz = Mathf.Clamp(Mathf.RoundToInt(meta.baseFontSize * Mathf.Lerp(1f, scale, 0.85f)), 13, 34);
+                    t.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    t.verticalOverflow = VerticalWrapMode.Truncate;
+                    t.resizeTextForBestFit = true;
+                    t.resizeTextMinSize = 11;
+                    t.resizeTextMaxSize = maxSz;
+                    t.fontSize = maxSz;
+                }
+            }
+        }
+
         public static void Apply(Transform root)
         {
             if (root == null) return;
@@ -81,23 +198,8 @@ namespace FightFace
                 StyleButton(b);
             }
 
-            // 4) Textos: sin emojis, botones en mayúsculas, contorno para legibilidad
-            foreach (Text t in root.GetComponentsInChildren<Text>(true))
-            {
-                string clean = Clean(t.text);
-                bool inButton = t.GetComponentInParent<Button>() != null;
-                t.text = inButton ? clean.ToUpperInvariant() : clean;
-                if (inButton)
-                {
-                    t.raycastTarget = false; // Garantiza que el clic lo recibe el Image del Button
-                    if (t.GetComponent<Outline>() == null)
-                    {
-                        var o = t.gameObject.AddComponent<Outline>();
-                        o.effectColor = new Color(0, 0, 0, 0.75f);
-                        o.effectDistance = new Vector2(1.2f, -1.2f);
-                    }
-                }
-            }
+            // 4) Textos: sin emojis, botones en mayúsculas, contorno y escala segura sin desbordes
+            ApplyFontScale(root);
         }
 
         private static void StyleButton(Button b)
@@ -255,6 +357,13 @@ namespace FightFace
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
         }
+    }
+
+    /// <summary>Guarda el tamaño base del texto para reescalar de forma idempotente.</summary>
+    public class ArcadeTextMeta : MonoBehaviour
+    {
+        public int baseFontSize;
+        public bool initialized;
     }
 
     /// <summary>Resalte arcade: el botón crece suavemente al pasar el cursor sin interferir con eventos de clic.</summary>
