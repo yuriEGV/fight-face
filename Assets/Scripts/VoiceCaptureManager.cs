@@ -140,12 +140,58 @@ namespace FightFace
             }
         }
 
+        public void EnsureMicrophoneReady()
+        {
+#if UNITY_ANDROID
+            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
+            {
+                UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+            }
+#endif
+            CheckMicrophoneDevices();
+        }
+
+        private Coroutine waitForMicRoutine;
+
+        private IEnumerator WaitForMicAndRecordRoutine(VoiceType type, float maxDuration)
+        {
+#if UNITY_ANDROID
+            float waited = 0f;
+            while (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone) && waited < 30f && gameObject.activeInHierarchy)
+            {
+                waited += 0.25f;
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+            waitForMicRoutine = null;
+            if (UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone) && gameObject.activeInHierarchy)
+            {
+                StartRecording(type, maxDuration);
+            }
+            else if (recordingStatusBadge != null)
+            {
+                recordingStatusBadge.text = "Activa el permiso de Microfono en Ajustes para grabar.";
+                recordingStatusBadge.color = new Color(1f, 0.45f, 0.35f);
+            }
+#else
+            waitForMicRoutine = null;
+            yield break;
+#endif
+        }
+
         public void StartRecording(VoiceType type, float maxDuration = 2.0f)
         {
 #if UNITY_ANDROID
             if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
             {
                 UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Microphone);
+                if (recordingStatusBadge != null)
+                {
+                    recordingStatusBadge.text = "Permite el acceso al Microfono en tu celular...";
+                    recordingStatusBadge.color = new Color(1f, 0.85f, 0.25f);
+                }
+                if (waitForMicRoutine != null) StopCoroutine(waitForMicRoutine);
+                waitForMicRoutine = StartCoroutine(WaitForMicAndRecordRoutine(type, maxDuration));
+                return;
             }
 #endif
 
@@ -156,7 +202,7 @@ namespace FightFace
             {
                 if (recordingStatusBadge != null)
                 {
-                    recordingStatusBadge.text = "⚠️ Conecta un micrófono a tu equipo para grabar.";
+                    recordingStatusBadge.text = "Conecta o permite un microfono para grabar.";
                     recordingStatusBadge.color = new Color(1f, 0.4f, 0.4f);
                 }
                 return;
@@ -165,8 +211,29 @@ namespace FightFace
             currentRecordingType = type;
             isRecording = true;
 
+            Microphone.GetDeviceCaps(activeMicDevice, out int minFreq, out int maxFreq);
             int sampleRate = 44100;
-            micRecordingClip = Microphone.Start(activeMicDevice, false, Mathf.CeilToInt(maxDuration), sampleRate);
+            if (maxFreq > 0 || minFreq > 0)
+            {
+                sampleRate = Mathf.Clamp(44100, minFreq > 0 ? minFreq : 16000, maxFreq > 0 ? maxFreq : 44100);
+            }
+
+            micRecordingClip = Microphone.Start(activeMicDevice, false, Mathf.CeilToInt(maxDuration) + 1, sampleRate);
+            if (micRecordingClip == null)
+            {
+                micRecordingClip = Microphone.Start(activeMicDevice, false, Mathf.CeilToInt(maxDuration) + 1, 16000);
+            }
+
+            if (micRecordingClip == null)
+            {
+                isRecording = false;
+                if (recordingStatusBadge != null)
+                {
+                    recordingStatusBadge.text = "No se pudo iniciar el microfono.";
+                    recordingStatusBadge.color = new Color(1f, 0.4f, 0.4f);
+                }
+                return;
+            }
 
             if (activeRecordingRoutine != null) StopCoroutine(activeRecordingRoutine);
             activeRecordingRoutine = StartCoroutine(RecordingCountdownRoutine(type, maxDuration));
@@ -176,17 +243,25 @@ namespace FightFace
 
         private IEnumerator RecordingCountdownRoutine(VoiceType type, float maxDuration)
         {
+            // Esperar hasta 0.45s reales a que el buffer del micrófono comience a capturar
+            float startWait = 0f;
+            while (startWait < 0.45f && isRecording && !string.IsNullOrEmpty(activeMicDevice) && Microphone.GetPosition(activeMicDevice) <= 0)
+            {
+                startWait += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
             float elapsed = 0f;
             while (elapsed < maxDuration && isRecording)
             {
-                elapsed += Time.deltaTime;
+                elapsed += Time.unscaledDeltaTime;
                 float remaining = Mathf.Max(0f, maxDuration - elapsed);
 
                 if (recordingStatusBadge != null)
                 {
                     bool blink = ((int)(elapsed * 4f)) % 2 == 0;
-                    string dot = blink ? "🔴" : "⭕";
-                    recordingStatusBadge.text = $"{dot} <b>GRABANDO {type.ToString().ToUpper()}...</b> {remaining:F1}s (¡Habla fuerte al mic!)";
+                    string dot = blink ? "[REC]" : "[...]";
+                    recordingStatusBadge.text = $"{dot} <b>GRABANDO {type.ToString().ToUpper()}...</b> {remaining:F1}s (Habla fuerte)";
                     recordingStatusBadge.color = blink ? new Color(1f, 0.25f, 0.25f) : new Color(1f, 0.8f, 0.2f);
                 }
 

@@ -1718,13 +1718,14 @@ namespace FightFace
             BuildVoiceStudioUI(voiceSectionObj.transform, voiceMgr);
             voiceSectionObj.SetActive(false);
 
-            // Control de Pestañas
+            // Control de Pestañas (enciende/apaga cámara y prepara micrófono al instante)
             tabFacesBtn.onClick.AddListener(() =>
             {
                 photoSectionObj.SetActive(true);
                 voiceSectionObj.SetActive(false);
                 tabFacesImg.color = new Color(0.2f, 0.55f, 0.95f);
                 tabVoicesImg.color = new Color(0.20f, 0.22f, 0.30f);
+                localWebcamMgr.StartWebcam();
             });
 
             tabVoicesBtn.onClick.AddListener(() =>
@@ -1733,9 +1734,10 @@ namespace FightFace
                 voiceSectionObj.SetActive(true);
                 tabFacesImg.color = new Color(0.20f, 0.22f, 0.30f);
                 tabVoicesImg.color = new Color(0.95f, 0.35f, 0.25f);
+                localWebcamMgr.StopWebcam();
 
                 voiceMgr.SetTargetFighter(localWebcamMgr.targetFighterId, localWebcamMgr.currentHeadIndex);
-                voiceMgr.CheckMicrophoneDevices();
+                voiceMgr.EnsureMicrophoneReady();
                 voiceMgr.UpdateAllSlotVisuals();
             });
 
@@ -1747,8 +1749,9 @@ namespace FightFace
                     voiceSectionObj.SetActive(true);
                     tabFacesImg.color = new Color(0.20f, 0.22f, 0.30f);
                     tabVoicesImg.color = new Color(0.95f, 0.35f, 0.25f);
+                    localWebcamMgr.StopWebcam();
                     voiceMgr.SetTargetFighter(localWebcamMgr.targetFighterId, localWebcamMgr.currentHeadIndex);
-                    voiceMgr.CheckMicrophoneDevices();
+                    voiceMgr.EnsureMicrophoneReady();
                     voiceMgr.UpdateAllSlotVisuals();
                 }
                 else
@@ -1757,6 +1760,7 @@ namespace FightFace
                     voiceSectionObj.SetActive(false);
                     tabFacesImg.color = new Color(0.2f, 0.55f, 0.95f);
                     tabVoicesImg.color = new Color(0.20f, 0.22f, 0.30f);
+                    localWebcamMgr.StartWebcam();
                 }
             };
 
@@ -2070,113 +2074,12 @@ namespace FightFace
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
 
-            // Botón Girar 180° (Invertir Vertical)
-            GameObject btnFlipV = new GameObject("Btn_FlipV");
-            btnFlipV.transform.SetParent(container.transform, false);
-            var vRect = btnFlipV.AddComponent<RectTransform>();
-            vRect.anchorMin = new Vector2(0, 0);
-            vRect.anchorMax = new Vector2(0.23f, 1);
-            vRect.offsetMin = Vector2.zero;
-            vRect.offsetMax = Vector2.zero;
-            var vImg = btnFlipV.AddComponent<Image>();
-            vImg.color = new Color(0.35f, 0.45f, 0.6f);
-            var vBtn = btnFlipV.AddComponent<Button>();
-            vBtn.onClick.AddListener(mgr.ToggleFlipVertical);
-
-            GameObject vTextObj = new GameObject("Text");
-            vTextObj.transform.SetParent(btnFlipV.transform, false);
-            var vTRect = vTextObj.AddComponent<RectTransform>();
-            vTRect.anchorMin = Vector2.zero;
-            vTRect.anchorMax = Vector2.one;
-            vTRect.sizeDelta = Vector2.zero;
-            var vTxt = vTextObj.AddComponent<Text>();
-            vTxt.text = "🔄 Girar";
-            vTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            vTxt.fontSize = 12;
-            vTxt.fontStyle = FontStyle.Bold;
-            vTxt.alignment = TextAnchor.MiddleCenter;
-            vTxt.color = Color.white;
-
-            // Botón Espejo Horizontal
-            GameObject btnFlipH = new GameObject("Btn_FlipH");
-            btnFlipH.transform.SetParent(container.transform, false);
-            var hRect = btnFlipH.AddComponent<RectTransform>();
-            hRect.anchorMin = new Vector2(0.25f, 0);
-            hRect.anchorMax = new Vector2(0.48f, 1);
-            hRect.offsetMin = Vector2.zero;
-            hRect.offsetMax = Vector2.zero;
-            var hImg = btnFlipH.AddComponent<Image>();
-            hImg.color = new Color(0.35f, 0.45f, 0.6f);
-            var hBtn = btnFlipH.AddComponent<Button>();
-            hBtn.onClick.AddListener(mgr.ToggleFlipHorizontal);
-
-            GameObject hTextObj = new GameObject("Text");
-            hTextObj.transform.SetParent(btnFlipH.transform, false);
-            var hTRect = hTextObj.AddComponent<RectTransform>();
-            hTRect.anchorMin = Vector2.zero;
-            hTRect.anchorMax = Vector2.one;
-            hTRect.sizeDelta = Vector2.zero;
-            var hTxt = hTextObj.AddComponent<Text>();
-            hTxt.text = "↔️ Espejo";
-            hTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            hTxt.fontSize = 12;
-            hTxt.fontStyle = FontStyle.Bold;
-            hTxt.alignment = TextAnchor.MiddleCenter;
-            hTxt.color = Color.white;
-
-            // Botón Zoom + (Acercar más la foto al rostro)
-            GameObject btnZoomIn = new GameObject("Btn_ZoomIn");
-            btnZoomIn.transform.SetParent(container.transform, false);
-            var zInRect = btnZoomIn.AddComponent<RectTransform>();
-            zInRect.anchorMin = new Vector2(0.51f, 0);
-            zInRect.anchorMax = new Vector2(0.74f, 1);
-            zInRect.offsetMin = Vector2.zero;
-            zInRect.offsetMax = Vector2.zero;
-            var zInImg = btnZoomIn.AddComponent<Image>();
-            zInImg.color = new Color(0.25f, 0.65f, 0.35f);
-            var zInBtn = btnZoomIn.AddComponent<Button>();
-            zInBtn.onClick.AddListener(mgr.ZoomIn);
-
-            GameObject zInTxtObj = new GameObject("Text");
-            zInTxtObj.transform.SetParent(btnZoomIn.transform, false);
-            var zInTRect = zInTxtObj.AddComponent<RectTransform>();
-            zInTRect.anchorMin = Vector2.zero;
-            zInTRect.anchorMax = Vector2.one;
-            zInTRect.sizeDelta = Vector2.zero;
-            var zInTxt = zInTxtObj.AddComponent<Text>();
-            zInTxt.text = "🔍 Zoom +";
-            zInTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            zInTxt.fontSize = 12;
-            zInTxt.fontStyle = FontStyle.Bold;
-            zInTxt.alignment = TextAnchor.MiddleCenter;
-            zInTxt.color = Color.white;
-
-            // Botón Zoom - (Alejar foto)
-            GameObject btnZoomOut = new GameObject("Btn_ZoomOut");
-            btnZoomOut.transform.SetParent(container.transform, false);
-            var zOutRect = btnZoomOut.AddComponent<RectTransform>();
-            zOutRect.anchorMin = new Vector2(0.76f, 0);
-            zOutRect.anchorMax = new Vector2(0.99f, 1);
-            zOutRect.offsetMin = Vector2.zero;
-            zOutRect.offsetMax = Vector2.zero;
-            var zOutImg = btnZoomOut.AddComponent<Image>();
-            zOutImg.color = new Color(0.55f, 0.45f, 0.25f);
-            var zOutBtn = btnZoomOut.AddComponent<Button>();
-            zOutBtn.onClick.AddListener(mgr.ZoomOut);
-
-            GameObject zOutTxtObj = new GameObject("Text");
-            zOutTxtObj.transform.SetParent(btnZoomOut.transform, false);
-            var zOutTRect = zOutTxtObj.AddComponent<RectTransform>();
-            zOutTRect.anchorMin = Vector2.zero;
-            zOutTRect.anchorMax = Vector2.one;
-            zOutTRect.sizeDelta = Vector2.zero;
-            var zOutTxt = zOutTxtObj.AddComponent<Text>();
-            zOutTxt.text = "🔍 Zoom -";
-            zOutTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            zOutTxt.fontSize = 12;
-            zOutTxt.fontStyle = FontStyle.Bold;
-            zOutTxt.alignment = TextAnchor.MiddleCenter;
-            zOutTxt.color = Color.white;
+            // 5 botones: Camara (frontal/trasera), Girar, Espejo, Zoom+, Zoom-
+            CreatePanButton(container.transform, "Camara", new Vector2(0.00f, 0f), new Vector2(0.20f, 1f), new Color(0.16f, 0.56f, 0.90f), mgr.SwitchCamera);
+            CreatePanButton(container.transform, "Girar", new Vector2(0.21f, 0f), new Vector2(0.39f, 1f), new Color(0.35f, 0.45f, 0.60f), mgr.ToggleFlipVertical);
+            CreatePanButton(container.transform, "Espejo", new Vector2(0.40f, 0f), new Vector2(0.59f, 1f), new Color(0.35f, 0.45f, 0.60f), mgr.ToggleFlipHorizontal);
+            CreatePanButton(container.transform, "Zoom +", new Vector2(0.60f, 0f), new Vector2(0.79f, 1f), new Color(0.25f, 0.65f, 0.35f), mgr.ZoomIn);
+            CreatePanButton(container.transform, "Zoom -", new Vector2(0.80f, 0f), new Vector2(1.00f, 1f), new Color(0.55f, 0.45f, 0.25f), mgr.ZoomOut);
 
             // Fila 2: Flechas de Desplazamiento y Recentrado (Mover Foto Izq, Arriba, Abajo, Der, Centrar)
             GameObject panContainer = new GameObject("CameraControls_Row2_Pan");

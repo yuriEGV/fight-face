@@ -78,6 +78,7 @@ namespace FightFace
             sfxSource = gameObject.AddComponent<AudioSource>();
             sfxSource.playOnAwake = false;
             sfxSource.spatialBlend = 0f; // 2D sonido estéreo directo
+            sfxSource.ignoreListenerPause = true;
 
             sfxHeavySource = gameObject.AddComponent<AudioSource>();
             sfxHeavySource.playOnAwake = false;
@@ -86,6 +87,7 @@ namespace FightFace
             voiceSource = gameObject.AddComponent<AudioSource>();
             voiceSource.playOnAwake = false;
             voiceSource.spatialBlend = 0f;
+            voiceSource.ignoreListenerPause = true;
 
             ambientSource = gameObject.AddComponent<AudioSource>();
             ambientSource.playOnAwake = false;

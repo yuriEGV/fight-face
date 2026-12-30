@@ -164,22 +164,7 @@ namespace FightFace
 
         public FaceProfile LoadOrGenerateProfile(int id, string defaultName)
         {
-            FaceProfile profile = new FaceProfile();
-            profile.fighterId = id;
-            profile.fighterName = defaultName;
-
-            string folder = Path.Combine(Application.persistentDataPath, "Luchadores", $"Luchador_{id}");
-            if (Directory.Exists(folder) && profile.LoadFromDirectory(folder))
-            {
-                Debug.Log($"[Tournament] Fotos personalizadas cargadas para {defaultName} (Luchador {id})");
-            }
-            else
-            {
-                profile = FaceLoader.CreateDefaultProceduralProfile(id);
-                profile.fighterName = defaultName;
-            }
-
-            return profile;
+            return FaceLoader.LoadProfileForFighter(id, defaultName, 0);
         }
 
         public TournamentFighterData GetFighterData(int id)

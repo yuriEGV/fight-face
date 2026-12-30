@@ -775,6 +775,7 @@ namespace FightFace
 
             if (WebcamCaptureManager.Instance != null)
             {
+                WebcamCaptureManager.Instance.RequestHardwarePermissions();
                 if (targetFighterId > 0)
                 {
                     WebcamCaptureManager.Instance.SetTargetFighter(targetFighterId);
@@ -788,6 +789,11 @@ namespace FightFace
                 {
                     WebcamCaptureManager.Instance.StopWebcam();
                 }
+            }
+
+            if (VoiceCaptureManager.Instance != null)
+            {
+                VoiceCaptureManager.Instance.EnsureMicrophoneReady();
             }
 
             onSelectCustomizerVoicesTab?.Invoke(openVoicesTab);

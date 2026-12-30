@@ -1175,6 +1175,20 @@ namespace FightFace
             return LoadStageMGMSprite();
         }
 
+        public static void FillMissingWithDefaults(FaceProfile profile, int fighterId, int headIndex = 0)
+        {
+            if (profile == null) return;
+            if (profile.faceBase != null && profile.faceHurt != null && profile.faceAngry != null && profile.faceWinner != null && profile.faceKO != null)
+                return;
+
+            FaceProfile def = CreateDefaultProceduralProfile(fighterId + (headIndex * 10));
+            if (profile.faceBase == null) profile.faceBase = def.faceBase;
+            if (profile.faceHurt == null) profile.faceHurt = def.faceHurt;
+            if (profile.faceAngry == null) profile.faceAngry = def.faceAngry;
+            if (profile.faceWinner == null) profile.faceWinner = def.faceWinner;
+            if (profile.faceKO == null) profile.faceKO = def.faceKO;
+        }
+
         public static FaceProfile LoadProfileForFighter(int id, string defaultName, int headIndex = 0)
         {
             string cacheKey = $"{id}_{headIndex}";
@@ -1196,21 +1210,25 @@ namespace FightFace
 
             if (Directory.Exists(dirLocal1) && profile.LoadFromDirectory(dirLocal1))
             {
+                FillMissingWithDefaults(profile, id, headIndex);
                 profileCache[cacheKey] = profile;
                 return profile;
             }
             if (Directory.Exists(dirLocal2) && profile.LoadFromDirectory(dirLocal2))
             {
+                FillMissingWithDefaults(profile, id, headIndex);
                 profileCache[cacheKey] = profile;
                 return profile;
             }
             if (Directory.Exists(dir1) && profile.LoadFromDirectory(dir1))
             {
+                FillMissingWithDefaults(profile, id, headIndex);
                 profileCache[cacheKey] = profile;
                 return profile;
             }
             if (Directory.Exists(dir2) && profile.LoadFromDirectory(dir2))
             {
+                FillMissingWithDefaults(profile, id, headIndex);
                 profileCache[cacheKey] = profile;
                 return profile;
             }

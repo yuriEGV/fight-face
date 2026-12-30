@@ -60,10 +60,28 @@ namespace FightFace
         private WebCamTexture webcamTexture;
         private FaceProfile activeProfile;
         private string saveFolderPath;
+        private int selectedCameraIndex = -1;
+        private bool isFrontCameraActive = true;
+        private Coroutine webcamInitRoutine;
+        private Coroutine deferredCaptureRoutine;
+        private FaceType activeRawEmotion = FaceType.Base;
 
         public FaceProfile CurrentProfile => activeProfile;
         public FaceProfile ActiveProfile => activeProfile;
         public bool IsCameraRunning => webcamTexture != null && webcamTexture.isPlaying;
+
+        public void RequestHardwarePermissions()
+        {
+#if UNITY_ANDROID
+            var missing = new System.Collections.Generic.List<string>();
+            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
+                missing.Add(UnityEngine.Android.Permission.Camera);
+            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Microphone))
+                missing.Add(UnityEngine.Android.Permission.Microphone);
+            if (missing.Count > 0)
+                UnityEngine.Android.Permission.RequestUserPermissions(missing.ToArray());
+#endif
+        }
 
         private void Awake()
         {
@@ -142,6 +160,11 @@ namespace FightFace
             {
                 VoiceCaptureManager.Instance.SetTargetFighter(targetFighterId, currentHeadIndex);
             }
+
+            if (gameObject.activeInHierarchy && cameraPreviewUI != null && cameraPreviewUI.gameObject.activeInHierarchy)
+            {
+                StartWebcam();
+            }
         }
 
         public void RefreshActiveProfile()
@@ -156,10 +179,12 @@ namespace FightFace
 
             if (Directory.Exists(dirJugador) && activeProfile.LoadFromDirectory(dirJugador))
             {
+                FaceLoader.FillMissingWithDefaults(activeProfile, targetFighterId, currentHeadIndex);
                 Debug.Log($"[WebcamCapture] Fotos cargadas desde Jugador_{targetFighterId}{suffix}");
             }
             else if (Directory.Exists(dirLuchador) && activeProfile.LoadFromDirectory(dirLuchador))
             {
+                FaceLoader.FillMissingWithDefaults(activeProfile, targetFighterId, currentHeadIndex);
                 Debug.Log($"[WebcamCapture] Fotos cargadas desde Luchador_{targetFighterId}{suffix}");
             }
             else
@@ -178,13 +203,15 @@ namespace FightFace
                 fighterNameInput.text = activeProfile.fighterName;
             }
 
-            // Si la cámara no está activa, mostrar la foto normal en el visor principal
-            if (!IsCameraRunning && cameraPreviewUI != null && activeProfile != null)
+            // Si la cámara no está activa ni iniciándose, mostrar la foto normal en el visor principal
+            if (!IsCameraRunning && webcamInitRoutine == null && cameraPreviewUI != null && activeProfile != null)
             {
                 Sprite baseSp = activeProfile.GetSprite(FaceType.Base);
                 if (baseSp != null && baseSp.texture != null)
                 {
                     cameraPreviewUI.texture = baseSp.texture;
+                    cameraPreviewUI.rectTransform.localEulerAngles = Vector3.zero;
+                    cameraPreviewUI.uvRect = new Rect(0, 0, 1, 1);
                     cameraPreviewUI.enabled = true;
                 }
             }
@@ -346,6 +373,7 @@ namespace FightFace
         public void SetActiveRawTexture(Texture2D rawTex, FaceType emotion, string filePath = "")
         {
             activeRawTexture = rawTex;
+            activeRawEmotion = emotion;
             currentEditingEmotion = emotion;
             activeRawFilePath = filePath;
             panX = 0f;
@@ -354,6 +382,7 @@ namespace FightFace
             if (cameraPreviewUI != null && rawTex != null)
             {
                 cameraPreviewUI.texture = rawTex;
+                cameraPreviewUI.rectTransform.localEulerAngles = Vector3.zero;
                 cameraPreviewUI.enabled = true;
             }
             ApplyTransformToPreview();
@@ -433,6 +462,13 @@ namespace FightFace
 
         public void RecropAndApply()
         {
+            // Mientras la cámara está en vivo sin foto fija cargada, solo actualizar vista previa
+            if (IsCameraRunning && activeRawTexture == null)
+            {
+                ApplyTransformToPreview();
+                return;
+            }
+
             string filename = GetFilenameForEmotion(currentEditingEmotion);
             if (activeRawTexture == null)
             {
@@ -501,6 +537,7 @@ namespace FightFace
         public void SetGuideForEmotion(FaceType emotion)
         {
             currentEditingEmotion = emotion;
+            activeRawTexture = null;
             if (guideTitleText == null || guideDescriptionText == null) return;
 
             switch (emotion)
@@ -527,8 +564,8 @@ namespace FightFace
                     break;
             }
 
-            // Si la cámara no está activa, cargar la foto raw o la foto de la emoción seleccionada en el visor
-            if (!IsCameraRunning && cameraPreviewUI != null)
+            // Si la cámara no está activa ni iniciándose, cargar la foto raw o la foto de la emoción seleccionada en el visor
+            if (!IsCameraRunning && webcamInitRoutine == null && cameraPreviewUI != null)
             {
                 string filename = GetFilenameForEmotion(emotion);
                 string rawPath = Path.Combine(saveFolderPath, $"Raw_{filename}");
@@ -561,31 +598,129 @@ namespace FightFace
             }
         }
 
+        private void Update()
+        {
+            if (cameraPreviewUI == null) return;
+
+            if (IsCameraRunning && activeRawTexture == null)
+            {
+                if (cameraPreviewUI.texture != webcamTexture)
+                {
+                    cameraPreviewUI.texture = webcamTexture;
+                    cameraPreviewUI.enabled = true;
+                }
+
+                int rot = ((webcamTexture.videoRotationAngle % 360) + 360) % 360;
+                cameraPreviewUI.rectTransform.localEulerAngles = new Vector3(0f, 0f, -rot);
+
+                bool effFlipH = flipHorizontal ^ isFrontCameraActive;
+                bool effFlipV = flipVertical ^ webcamTexture.videoVerticallyMirrored;
+
+                float uvW = 1.0f / Mathf.Max(0.2f, faceZoom);
+                float uvH = 1.0f / Mathf.Max(0.2f, faceZoom);
+                float uvX = (0.5f - uvW * 0.5f) + panX;
+                float uvY = (0.535f - uvH * 0.5f) + panY;
+
+                if (effFlipH) { uvX += uvW; uvW = -uvW; }
+                if (effFlipV) { uvY += uvH; uvH = -uvH; }
+                cameraPreviewUI.uvRect = new Rect(uvX, uvY, uvW, uvH);
+            }
+            else
+            {
+                cameraPreviewUI.rectTransform.localEulerAngles = Vector3.zero;
+            }
+        }
+
         public void StartWebcam()
         {
-#if UNITY_ANDROID
-            if (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
-            {
-                UnityEngine.Android.Permission.RequestUserPermission(UnityEngine.Android.Permission.Camera);
-            }
-#endif
+            activeRawTexture = null;
 
-            if (WebCamTexture.devices.Length == 0)
+            if (webcamTexture != null && webcamTexture.isPlaying)
             {
-                Debug.LogWarning("[WebcamCapture] No se detectó ninguna cámara web.");
+                if (cameraPreviewUI != null)
+                {
+                    cameraPreviewUI.texture = webcamTexture;
+                    cameraPreviewUI.enabled = true;
+                }
                 return;
             }
 
-            if (webcamTexture == null)
+            if (!isActiveAndEnabled) return;
+
+            if (webcamInitRoutine != null)
             {
-                WebCamDevice device = WebCamTexture.devices[0];
+                StopCoroutine(webcamInitRoutine);
+                webcamInitRoutine = null;
+            }
+            webcamInitRoutine = StartCoroutine(StartWebcamRoutine());
+        }
+
+        private System.Collections.IEnumerator StartWebcamRoutine()
+        {
+            RequestHardwarePermissions();
+
+#if UNITY_ANDROID
+            float permWait = 0f;
+            while (!UnityEngine.Android.Permission.HasUserAuthorizedPermission(UnityEngine.Android.Permission.Camera))
+            {
+                if (guideTitleText != null) guideTitleText.text = "ESPERANDO PERMISO DE CAMARA...";
+                if (guideDescriptionText != null) guideDescriptionText.text = "Pulsa PERMITIR en el aviso de tu celular para activar la camara y el microfono";
+
+                if (permWait >= 30f || !gameObject.activeInHierarchy)
+                {
+                    if (guideTitleText != null) guideTitleText.text = "PERMISO DE CAMARA DENEGADO";
+                    if (guideDescriptionText != null) guideDescriptionText.text = "Activa Camara y Microfono en Ajustes > Aplicaciones > Fight Face";
+                    webcamInitRoutine = null;
+                    yield break;
+                }
+                permWait += 0.25f;
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+#endif
+
+            if (VoiceCaptureManager.Instance != null)
+            {
+                VoiceCaptureManager.Instance.CheckMicrophoneDevices();
+            }
+
+            float devWait = 0f;
+            while ((WebCamTexture.devices == null || WebCamTexture.devices.Length == 0) && devWait < 2.0f)
+            {
+                devWait += 0.1f;
+                yield return new WaitForSecondsRealtime(0.1f);
+            }
+
+            if (WebCamTexture.devices == null || WebCamTexture.devices.Length == 0)
+            {
+                Debug.LogWarning("[WebcamCapture] No se detectó ninguna cámara.");
+                if (guideTitleText != null) guideTitleText.text = "NO SE DETECTO CAMARA EN ESTE EQUIPO";
+                if (guideDescriptionText != null) guideDescriptionText.text = "Puedes usar el boton Subir para cargar una foto desde tu galeria";
+                webcamInitRoutine = null;
+                yield break;
+            }
+
+            if (selectedCameraIndex < 0 || selectedCameraIndex >= WebCamTexture.devices.Length)
+            {
+                selectedCameraIndex = 0;
                 for (int i = 0; i < WebCamTexture.devices.Length; i++)
                 {
                     if (WebCamTexture.devices[i].isFrontFacing)
                     {
-                        device = WebCamTexture.devices[i];
+                        selectedCameraIndex = i;
                         break;
                     }
+                }
+            }
+
+            WebCamDevice device = WebCamTexture.devices[selectedCameraIndex];
+            isFrontCameraActive = device.isFrontFacing;
+
+            if (webcamTexture == null || webcamTexture.deviceName != device.name)
+            {
+                if (webcamTexture != null)
+                {
+                    webcamTexture.Stop();
+                    Destroy(webcamTexture);
                 }
                 webcamTexture = new WebCamTexture(device.name, 640, 480, 30);
             }
@@ -600,10 +735,57 @@ namespace FightFace
                 cameraPreviewUI.texture = webcamTexture;
                 cameraPreviewUI.enabled = true;
             }
+
+            float warmWait = 0f;
+            while (webcamTexture != null && webcamTexture.isPlaying && (webcamTexture.width <= 64 || webcamTexture.height <= 64) && warmWait < 3.0f)
+            {
+                warmWait += 0.05f;
+                yield return new WaitForSecondsRealtime(0.05f);
+            }
+
+            webcamInitRoutine = null;
+            SetGuideForEmotion(currentEditingEmotion);
+        }
+
+        public void SwitchCamera()
+        {
+            if (webcamInitRoutine != null)
+            {
+                StopCoroutine(webcamInitRoutine);
+                webcamInitRoutine = null;
+            }
+            if (webcamTexture != null)
+            {
+                webcamTexture.Stop();
+                Destroy(webcamTexture);
+                webcamTexture = null;
+            }
+
+            int count = (WebCamTexture.devices != null) ? WebCamTexture.devices.Length : 0;
+            if (count > 0)
+            {
+                selectedCameraIndex = (selectedCameraIndex + 1) % count;
+            }
+            else
+            {
+                selectedCameraIndex = -1;
+            }
+
+            StartWebcam();
         }
 
         public void StopWebcam()
         {
+            if (webcamInitRoutine != null)
+            {
+                StopCoroutine(webcamInitRoutine);
+                webcamInitRoutine = null;
+            }
+            if (deferredCaptureRoutine != null)
+            {
+                StopCoroutine(deferredCaptureRoutine);
+                deferredCaptureRoutine = null;
+            }
             if (webcamTexture != null && webcamTexture.isPlaying)
             {
                 webcamTexture.Stop();
@@ -611,6 +793,7 @@ namespace FightFace
 
             if (cameraPreviewUI != null)
             {
+                cameraPreviewUI.rectTransform.localEulerAngles = Vector3.zero;
                 cameraPreviewUI.enabled = false;
             }
         }
@@ -651,18 +834,30 @@ namespace FightFace
             currentEditingEmotion = emotion;
             Texture2D snapshot = null;
 
-            if (webcamTexture != null && webcamTexture.isPlaying)
+            if (webcamTexture != null && webcamTexture.isPlaying && webcamTexture.width > 64 && webcamTexture.height > 64)
             {
-                snapshot = CaptureStickerFromWebcam(webcamTexture);
+                Texture2D rawUpright = NormalizeWebcamFrame(webcamTexture, isFrontCameraActive);
+                if (rawUpright != null)
+                {
+                    if (!Directory.Exists(saveFolderPath)) Directory.CreateDirectory(saveFolderPath);
+                    string rawFilename = $"Raw_{GetFilenameForEmotion(emotion)}";
+                    FaceLoader.SaveTextureToFile(rawUpright, Path.Combine(saveFolderPath, rawFilename));
+
+                    snapshot = FaceLoader.MaskAsOvalHead(rawUpright, flipVertical, flipHorizontal, 1.18f * faceZoom, panX, panY);
+                    Destroy(rawUpright);
+                    activeRawTexture = null; // Mantiene la cámara en vivo lista para la siguiente cara
+                }
             }
-            else if (activeRawTexture != null)
+            else if (activeRawTexture != null && activeRawEmotion == emotion)
             {
-                snapshot = FaceLoader.MaskAsOvalHead(activeRawTexture, flipVertical, flipHorizontal, faceZoom, panX, panY);
+                snapshot = FaceLoader.MaskAsOvalHead(activeRawTexture, flipVertical, flipHorizontal, 1.18f * faceZoom, panX, panY);
             }
             else
             {
-                Debug.LogWarning("[WebcamCapture] Webcam inactiva y sin foto Raw. Generando fotograma de muestra.");
-                snapshot = FaceLoader.CreateDefaultProceduralProfile(targetFighterId + (currentHeadIndex * 10)).GetSprite(emotion).texture;
+                // Activar cámara en tiempo real y esperar antes de capturar (NO guardar cara falsa)
+                if (deferredCaptureRoutine != null) StopCoroutine(deferredCaptureRoutine);
+                deferredCaptureRoutine = StartCoroutine(CaptureWhenReadyRoutine(emotion));
+                return;
             }
 
             if (snapshot == null) return;
@@ -733,21 +928,92 @@ namespace FightFace
             }
         }
 
+        private System.Collections.IEnumerator CaptureWhenReadyRoutine(FaceType emotion)
+        {
+            StartWebcam();
+            if (guideTitleText != null) guideTitleText.text = "ACTIVANDO CAMARA... MANTEN LA POSE";
+            if (guideDescriptionText != null) guideDescriptionText.text = "La foto se tomara automaticamente en cuanto la camara este lista";
+
+            float waited = 0f;
+            while (waited < 2.5f && gameObject.activeInHierarchy)
+            {
+                if (webcamTexture != null && webcamTexture.isPlaying && webcamTexture.width > 64 && webcamTexture.height > 64)
+                {
+                    deferredCaptureRoutine = null;
+                    CaptureCurrentFrameAs(emotion);
+                    yield break;
+                }
+                waited += 0.1f;
+                yield return new WaitForSecondsRealtime(0.1f);
+            }
+
+            deferredCaptureRoutine = null;
+            if (guideTitleText != null) guideTitleText.text = "ACTIVA EL PERMISO DE CAMARA PARA TOMAR FOTOS";
+            if (guideDescriptionText != null) guideDescriptionText.text = "Permite la camara en Android o usa el boton Subir";
+        }
+
+        private Texture2D NormalizeWebcamFrame(WebCamTexture cam, bool mirrorHorizontal)
+        {
+            int srcW = cam.width;
+            int srcH = cam.height;
+            if (srcW <= 0 || srcH <= 0) return null;
+
+            Color32[] srcPx = cam.GetPixels32();
+            bool vMirror = cam.videoVerticallyMirrored;
+            int rot = ((cam.videoRotationAngle % 360) + 360) % 360;
+
+            int dstW = (rot == 90 || rot == 270) ? srcH : srcW;
+            int dstH = (rot == 90 || rot == 270) ? srcW : srcH;
+            Color32[] dstPx = new Color32[dstW * dstH];
+
+            for (int sy = 0; sy < srcH; sy++)
+            {
+                int uy = vMirror ? (srcH - 1 - sy) : sy;
+                int rowOff = sy * srcW;
+                for (int sx = 0; sx < srcW; sx++)
+                {
+                    int dx, dy;
+                    switch (rot)
+                    {
+                        case 90:
+                            dx = uy;
+                            dy = srcW - 1 - sx;
+                            break;
+                        case 180:
+                            dx = srcW - 1 - sx;
+                            dy = srcH - 1 - uy;
+                            break;
+                        case 270:
+                            dx = srcH - 1 - uy;
+                            dy = sx;
+                            break;
+                        default:
+                            dx = sx;
+                            dy = uy;
+                            break;
+                    }
+
+                    if (mirrorHorizontal)
+                    {
+                        dx = dstW - 1 - dx;
+                    }
+
+                    dstPx[dy * dstW + dx] = srcPx[rowOff + sx];
+                }
+            }
+
+            Texture2D upright = new Texture2D(dstW, dstH, TextureFormat.RGBA32, false);
+            upright.SetPixels32(dstPx);
+            upright.Apply();
+            return upright;
+        }
+
         private Texture2D CaptureStickerFromWebcam(WebCamTexture cam)
         {
-            int w = cam.width;
-            int h = cam.height;
-
-            Texture2D rawFrame = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            Color32[] pixels = cam.GetPixels32();
-            rawFrame.SetPixels32(pixels);
-            rawFrame.Apply();
-
-            // En Windows, flipVertical = false garantiza fotos erguidas y derechas
-            bool shouldFlipY = flipVertical;
-
-            Texture2D sticker = FaceLoader.MaskAsOvalHead(rawFrame, shouldFlipY, flipHorizontal, faceZoom, panX, panY);
-            Destroy(rawFrame);
+            Texture2D upright = NormalizeWebcamFrame(cam, isFrontCameraActive);
+            if (upright == null) return null;
+            Texture2D sticker = FaceLoader.MaskAsOvalHead(upright, flipVertical, flipHorizontal, 1.18f * faceZoom, panX, panY);
+            Destroy(upright);
             return sticker;
         }
 
