@@ -157,6 +157,10 @@ namespace FightFace.Editor
                     File.Copy(apkPath, destApk, true);
                     Debug.Log($"[BuildGame] 📱 APK copiado al Escritorio: {destApk}");
                 }
+
+                string rootApk = Path.Combine(projectRoot, "FightFace.apk");
+                File.Copy(apkPath, rootApk, true);
+                Debug.Log($"[BuildGame] 📱 APK copiado a la raíz del proyecto: {rootApk}");
             }
             else
             {
